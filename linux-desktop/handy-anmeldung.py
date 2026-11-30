@@ -59,6 +59,33 @@ def passwort_stimmt(name: str, passwort: str) -> bool:
     return erg.returncode == 0
 
 
+HINTERGRUNDBILD = "/usr/share/images/desktop-base/default"
+
+
+def hintergrund_eintragen(heim: str) -> None:
+    """Trägt das Debian-Hintergrundbild fest ein (leere Einträge ergeben Schwarz)."""
+    if not os.path.exists(HINTERGRUNDBILD):
+        return
+    monitor = "".join(
+        f'''      <property name="{m}" type="empty">
+        <property name="last-image" type="string" value="{HINTERGRUNDBILD}"/>
+        <property name="image-style" type="int" value="5"/>
+        <property name="workspace0" type="empty">
+          <property name="last-image" type="string" value="{HINTERGRUNDBILD}"/>
+          <property name="image-style" type="int" value="5"/>
+        </property>
+      </property>
+''' for m in ("monitor0", "monitor1"))
+    ordner = os.path.join(heim, ".config/xfce4/xfconf/xfce-perchannel-xml")
+    os.makedirs(ordner, exist_ok=True)
+    with open(os.path.join(ordner, "xfce4-desktop.xml"), "w", encoding="utf-8") as datei:
+        datei.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                    '<channel name="xfce4-desktop" version="1.0">\n'
+                    '  <property name="backdrop" type="empty">\n'
+                    '    <property name="screen0" type="empty">\n' + monitor +
+                    '    </property>\n  </property>\n</channel>\n')
+
+
 def konto_anlegen(name: str, passwort: str) -> str | None:
     """Legt ein Konto an, übernimmt die Desktop-Einstellungen von root. None = ok."""
     gruppen = ["sudo"] if subprocess.run(["getent", "group", "sudo"],
@@ -78,6 +105,7 @@ def konto_anlegen(name: str, passwort: str) -> str | None:
         if os.path.isdir(quelle):
             ziel = os.path.join(heim, teil)
             shutil.copytree(quelle, ziel, dirs_exist_ok=True)
+    hintergrund_eintragen(heim)
     subprocess.run(["chown", "-R", f"{name}:{name}", heim], capture_output=True)
     return None
 
