@@ -26,6 +26,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import webbrowser
 import tkinter as tk
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -34,6 +35,7 @@ from tkinter import font as tkfont
 
 APP_TITEL = "Handy-Steuerung (USB + Termux)"
 SSH_PORT = 8022
+TIKTOK_URL = "https://www.tiktok.com/@emanuelefan"
 SSH_SCHLUESSEL = Path.home() / ".ssh" / "termux_ed25519"
 TERMUX_PAKET = "com.termux"
 TERMUX_API = "com.termux.api"
@@ -709,6 +711,10 @@ class App(tk.Tk):
         s.configure("Warn.TLabel", foreground=f["warn"])
         s.configure("Fehler.TLabel", foreground=f["fehler"])
         s.configure("Titel.TLabel", font=("TkDefaultFont", 11, "bold"))
+        s.configure("Link.TLabel", foreground=f["akzent2"],
+                    font=("TkDefaultFont", 10, "underline"))
+        s.configure("LinkAktiv.TLabel", foreground="#ffffff",
+                    font=("TkDefaultFont", 10, "underline"))
         s.configure("TLabelframe", background=f["bg"], bordercolor=f["rand"],
                     relief="solid", borderwidth=1)
         s.configure("TLabelframe.Label", background=f["bg"], foreground=f["akzent2"])
@@ -805,6 +811,13 @@ class App(tk.Tk):
                    command=self.verbinden).pack(anchor="e")
         self._haekchen(rechts, "Bildschirm bei USB anlassen", self.var_anlassen,
                        self._anlassen_umschalten).pack(anchor="e", pady=(6, 0))
+        tiktok = ttk.Label(rechts, text="Folge mir auf TikTok: @emanuelefan",
+                           style="Link.TLabel", cursor="hand2")
+        tiktok.pack(anchor="e", pady=(6, 0))
+        tiktok.bind("<Button-1>", lambda _e: webbrowser.open(TIKTOK_URL))
+        tiktok.bind("<Enter>", lambda _e: tiktok.configure(style="LinkAktiv.TLabel"), add="+")
+        tiktok.bind("<Leave>", lambda _e: tiktok.configure(style="Link.TLabel"), add="+")
+        tiktok._tipp = "Öffnet den TikTok-Kanal @emanuelefan im Browser."
 
         self.reiter = ttk.Notebook(self)
         self.reiter.pack(fill="both", expand=True, padx=10, pady=4)
