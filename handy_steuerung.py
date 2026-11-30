@@ -140,6 +140,10 @@ TIPPS = {
     "Text als Eingabe senden": "Tippt einen Text in das gerade aktive Eingabefeld auf dem Handy. "
                                "Umlaute gehen über die Zwischenablage.",
     "Termux öffnen": "Holt Termux auf dem Handy in den Vordergrund.",
+    "Codex starten": "Startet den KI-Agenten Codex sichtbar in einer neuen Termux-Sitzung "
+                     "auf dem Handy. Findet ihn direkt in Termux oder in einer "
+                     "proot-distro-Umgebung (zum Beispiel Debian). Startet im Ordner "
+                     "~/projekte, falls vorhanden.",
     "Neue Termux-Sitzung": "Öffnet in Termux eine weitere Sitzung, laufende Sitzungen "
                            "(zum Beispiel Codex) bleiben unberührt.",
     "Wakelock an": "Verhindert, dass Android Termux im Hintergrund schlafen legt. Kostet etwas Akku.",
@@ -1018,6 +1022,7 @@ class App(tk.Tk):
             ("Termux öffnen", lambda: self._hg(self.handy.termux_starten,
                                                "Termux gestartet.")),
             ("Neue Termux-Sitzung", self.neue_sitzung),
+            ("Codex starten", self.codex_starten),
             ("Wakelock an", lambda: self._ssh_aktion("termux-wake-lock",
                                                      "Termux bleibt wach.")),
         ], zeile=1, spalte=1)
@@ -1973,6 +1978,56 @@ class App(tk.Tk):
             nummer = "".join(z for z in nummer if z.isdigit() or z in "+*#")
             self._adb_aktion("am start -a android.intent.action.DIAL -d "
                              + shlex.quote("tel:" + nummer), "Telefon-App geöffnet.")
+
+    def _codex_befehl(self) -> str | None:
+        """Sucht Codex in Termux und in den proot-distro-Umgebungen (per SSH)."""
+        rc, _ = self.handy.ssh("command -v codex", timeout=15)
+        if rc == 0:
+            return "cd ~/projekte 2>/dev/null; codex"
+        _, umgebungen = self.handy.ssh(
+            "ls $PREFIX/var/lib/proot-distro/containers "
+            "$PREFIX/var/lib/proot-distro/installed-rootfs 2>/dev/null | "
+            "grep -v -e '^/' -e ':$' -e '^$' | sort -u", timeout=15)
+        for name in umgebungen.split():
+            if not re.fullmatch(r"[\w.-]+", name):
+                continue
+            rc, _ = self.handy.ssh(f"proot-distro login {name} -- bash -lc "
+                                   "'command -v codex' >/dev/null 2>&1", timeout=60)
+            if rc == 0:
+                return (f'proot-distro login {name} -- bash -lc '
+                        '"cd ~/projekte 2>/dev/null; codex"')
+        return None
+
+    def codex_starten(self) -> None:
+        def ablauf():
+            if not self._ssh_noetig():
+                return
+            befehl = getattr(self, "codex_befehl", None)
+            if not befehl:
+                self.melden("Suche Codex in Termux ...")
+                befehl = self._codex_befehl()
+                if not befehl:
+                    self.melden("Fehler: Codex wurde weder in Termux noch in einer "
+                                "proot-distro-Umgebung gefunden.")
+                    return
+                self.codex_befehl = befehl
+            h = self.handy
+            h.wecken()
+            if h.gesperrt():
+                self.melden("Fehler: Das Handy ist gesperrt. Bitte entsperren und erneut "
+                            "„Codex starten“ drücken.")
+                return
+            h.termux_starten()
+            time.sleep(1.5)
+            h.termux_neue_sitzung()
+            time.sleep(1.5)
+            if TERMUX_PAKET not in h.vordergrund_app():
+                self.melden("Fehler: Termux ist nicht im Vordergrund. Bitte Termux öffnen "
+                            "und erneut versuchen.")
+                return
+            h.tippen(befehl)
+            self.melden("Codex startet in einer neuen Termux-Sitzung auf dem Handy.", "gut")
+        self._hg(ablauf)
 
     def neue_sitzung(self) -> None:
         def ablauf():
