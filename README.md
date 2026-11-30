@@ -29,7 +29,7 @@ Beim Start sucht das Programm das Handy automatisch. Ist etwas noch nicht bereit
 
 - PC: ADB, SSH, scrcpy
 - USB-Verbindung: kein Handy, Handy steckt aber USB-Debugging ist aus (erkennt Samsung, Google, Xiaomi und weitere am USB-Anschluss), Erlaubnis am Handy fehlt, fehlende USB-Rechte unter Linux, Verbindung hängt
-- Handy: gesperrt, Termux und Termux:API installiert und aus derselben Quelle, Termux für den PC eingerichtet, Berechtigungen, Benachrichtigungszugriff, Akku-Optimierung
+- Handy: gesperrt, Termux und Termux:API installiert und aus derselben Quelle, Termux für den PC eingerichtet, Berechtigungen, Benachrichtigungszugriff, Akku-Optimierung, Android-Prozessgrenze (Android beendet sonst Termux-Programme, sobald mehr als 32 Hintergrundprozesse laufen)
 
 Zu jedem offenen Punkt zeigt er eine nummerierte Anleitung und, wo es geht, einen Knopf, der den Schritt erledigt: Termux und Termux:API von F-Droid herunterladen und per USB installieren, Termux automatisch einrichten, Einrichtungsskript aufs Handy legen, Berechtigungen erteilen, scrcpy von GitHub installieren (mit Prüfsumme), ADB neu starten.
 
@@ -45,7 +45,7 @@ Bereits laufende Termux-Sitzungen bleiben unberührt, weil das Programm immer in
 
 ## Funktionen (Registerkarten)
 
-- **Start:** die wichtigsten Aktionen auf einen Blick, dazu „Codex starten“: sucht den KI-Agenten Codex in Termux oder in einer proot-distro-Umgebung und startet ihn sichtbar in einer neuen Termux-Sitzung
+- **Start:** die wichtigsten Aktionen auf einen Blick, dazu „Codex starten“: sucht den KI-Agenten Codex in Termux oder in einer proot-distro-Umgebung und startet ihn sichtbar in einer neuen Termux-Sitzung. „Linux-Desktop starten“ und „beenden“: grafischer XFCE-Desktop aus einer proot-distro-Umgebung in der App Termux:X11
 - **Bildschirm:** scrcpy in vielen Varianten (Handydisplay aus, nur ansehen, Vollbild, echte Tastatur, virtueller zweiter Bildschirm, Handykamera als Bild, Handy-Ton oder Mikrofon am PC), Screenshot, Bildschirmaufnahme mit Ton (`~/Videos/Handy-Aufnahmen`), Helligkeit, Bildschirm-Timeout, Dunkelmodus, automatisches Drehen
 - **Steuerung:** Home, Zurück, letzte Apps, Ein-/Aus, Lautstärke, Medientasten, Wischen, Benachrichtigungs- und Schnelleinstellungsleiste, Text eingeben (auch Umlaute über die Zwischenablage), Adresse öffnen, Nummer wählen, auf Koordinaten tippen oder lange drücken, Entsperren per Wischen (ohne PIN)
 - **Apps:** alle Apps durchsuchen, mit Status (Nutzer- oder Systemapp, deaktiviert, ruht bis zur Nutzung), starten, beenden, App-Info, App-Details, APK sichern, Daten löschen, deinstallieren, APKs installieren (auch Split-APKs). Tiefer: Laufzeit-Berechtigungen einzeln erteilen und entziehen, Apps deaktivieren und aktivieren, vorinstallierte Apps für den Nutzer entfernen und wiederherstellen, Akku-Optimierung und Hintergrundbetrieb je App
@@ -78,6 +78,16 @@ Riskante Aktionen (Löschen, Deinstallieren, Deaktivieren, Entfernen für den Nu
 - Die Tastenkombination für eine neue Termux-Sitzung (`input keycombination`) gibt es ab Android 13.
 - Benachrichtigungen lesen braucht den Benachrichtigungszugriff für Termux:API. Den schaltest du selbst am Handy ein, das Programm öffnet dafür die richtige Einstellungsseite.
 - Die Zwischenablage des Handys darf seit Android 10 nur die App im Vordergrund lesen. Solange scrcpy läuft, gleicht es die Zwischenablage zwischen Handy und PC automatisch ab.
+
+## Linux-Desktop auf dem Handy (optional)
+
+Für die Knöpfe „Linux-Desktop starten“ und „beenden“:
+
+1. App [Termux:X11](https://github.com/termux/termux-x11/releases) installieren.
+2. In Termux: `pkg install x11-repo && pkg install termux-x11-nightly pulseaudio proot-distro`
+3. Debian einrichten: `proot-distro install debian`, dann in Debian (`proot-distro login debian`): `apt install xfce4 xfce4-terminal dbus-x11 firefox-esr`
+4. Fürs Handy empfehlenswert: in Termux `termux-x11-preference "touchMode":"Direct touch" "displayResolutionMode":"scaled" "displayScale":"200" "fullscreen":"true"`
+5. Im Einrichtungs-Assistenten die Android-Prozessgrenze aufheben, sonst beendet Android Termux-Programme, sobald der Desktop läuft.
 
 ## Startmenü-Eintrag (optional)
 

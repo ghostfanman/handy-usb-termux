@@ -140,6 +140,12 @@ TIPPS = {
     "Text als Eingabe senden": "Tippt einen Text in das gerade aktive Eingabefeld auf dem Handy. "
                                "Umlaute gehen über die Zwischenablage.",
     "Termux öffnen": "Holt Termux auf dem Handy in den Vordergrund.",
+    "Linux-Desktop starten": "Startet den grafischen Linux-Desktop (XFCE aus einer "
+                             "proot-distro-Umgebung) in der App Termux:X11 auf dem Handy. "
+                             "Läuft er schon, holt der Knopf ihn nach vorn.",
+    "Linux-Desktop beenden": "Beendet den Linux-Desktop und Termux:X11 auf dem Handy.",
+    "Grenze aufheben": "Hebt die Android-Grenze für Hintergrundprozesse auf (Entwickleroption "
+                       "„Einschränkungen für untergeordnete Prozesse deaktivieren“).",
     "Codex starten": "Startet den KI-Agenten Codex sichtbar in einer neuen Termux-Sitzung "
                      "auf dem Handy. Findet ihn direkt in Termux oder in einer "
                      "proot-distro-Umgebung (zum Beispiel Debian). Startet im Ordner "
@@ -662,6 +668,28 @@ def einrichtungs_befehl(oeffentlich: str) -> str:
             "chmod 600 ~/.ssh/authorized_keys && sshd; sv-enable sshd")
 
 
+DESKTOP_SKRIPT = r"""#!/data/data/com.termux/files/usr/bin/bash
+# Von der Handy-Steuerung angelegt: startet den Linux-Desktop (XFCE) in Termux:X11
+if pgrep -f xfce4-session >/dev/null; then
+  am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
+  echo "Desktop läuft bereits."
+  exit 0
+fi
+pkill -f "termux-x11 :0" 2>/dev/null
+pulseaudio --start --exit-idle-time=-1 \
+  --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" 2>/dev/null
+termux-x11 :0 -ac >/dev/null 2>&1 &
+sleep 3
+am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
+TZ_HANDY=$(getprop persist.sys.timezone)
+nohup proot-distro login CONTAINER --shared-tmp -- bash -c \
+  "export DISPLAY=:0 PULSE_SERVER=tcp:127.0.0.1 XDG_RUNTIME_DIR=/tmp TZ=$TZ_HANDY; \
+   [ -f /etc/default/locale ] && . /etc/default/locale && export LANG; \
+   dbus-launch --exit-with-session startxfce4" >/dev/null 2>&1 &
+echo "Desktop startet in der App Termux:X11."
+"""
+
+
 def debug_schritte() -> list[str]:
     return [
         "Entwickleroptionen freischalten. Dazu die Einstellungen des Handys öffnen:",
@@ -1023,6 +1051,8 @@ class App(tk.Tk):
                                                "Termux gestartet.")),
             ("Neue Termux-Sitzung", self.neue_sitzung),
             ("Codex starten", self.codex_starten),
+            ("Linux-Desktop starten", self.desktop_starten),
+            ("Linux-Desktop beenden", self.desktop_beenden),
             ("Wakelock an", lambda: self._ssh_aktion("termux-wake-lock",
                                                      "Termux bleibt wach.")),
         ], zeile=1, spalte=1)
@@ -1997,6 +2027,76 @@ class App(tk.Tk):
                 return (f'proot-distro login {name} -- bash -lc '
                         '"cd ~/projekte 2>/dev/null; codex"')
         return None
+
+    def desktop_starten(self) -> None:
+        def ablauf():
+            if not self._ssh_noetig():
+                return
+            h = self.handy
+            if "package:" not in h.shell("pm path com.termux.x11")[1]:
+                self.melden("Fehler: Die App Termux:X11 fehlt. Sie zeigt den Desktop auf "
+                            "dem Handy an (github.com/termux/termux-x11, Releases).")
+                return
+            rc, _ = h.ssh("command -v termux-x11 && command -v pulseaudio", timeout=15)
+            if rc != 0:
+                self.melden("Fehler: In Termux fehlen Pakete. Dort ausführen: "
+                            "pkg install x11-repo && pkg install termux-x11-nightly "
+                            "pulseaudio")
+                return
+            _, gefunden = h.ssh(
+                "ls -d $PREFIX/var/lib/proot-distro/containers/*/rootfs/usr/bin/startxfce4 "
+                "$PREFIX/var/lib/proot-distro/installed-rootfs/*/usr/bin/startxfce4 "
+                "2>/dev/null", timeout=15)
+            m = re.search(r"/(?:containers|installed-rootfs)/([\w.-]+)/", gefunden)
+            if not m:
+                self.melden("Fehler: Kein proot-distro-Linux mit XFCE gefunden. Zum Beispiel "
+                            "in Debian installieren: apt install xfce4 xfce4-terminal "
+                            "dbus-x11")
+                return
+            skript = DESKTOP_SKRIPT.replace("CONTAINER", m.group(1))
+            lokal = Path(tempfile.gettempdir()) / "handy-desktop-start.sh"
+            lokal.write_text(skript, encoding="utf-8")
+            ausfuehren(["scp", "-q", "-i", str(SSH_SCHLUESSEL), "-P", str(SSH_PORT),
+                        "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", str(lokal),
+                        "localhost:desktop-start.sh"], timeout=30)
+            lokal.unlink(missing_ok=True)
+            h.wecken()
+            rc, out = h.ssh("bash ~/desktop-start.sh", timeout=60)
+            self.melden((out or "Desktop gestartet.") + f" (Linux: {m.group(1)})",
+                        "gut" if rc == 0 else "fehler")
+            if self._prozessgrenze_aktiv():
+                self.melden("Hinweis: Die Android-Prozessgrenze ist aktiv. Bei größeren "
+                            "Programmen kann Android Termux-Prozesse beenden. Abhilfe im "
+                            "Einrichtungs-Assistenten.", "fehler")
+        self._hg(ablauf)
+
+    def desktop_beenden(self) -> None:
+        # Klammer im Muster, damit pkill nicht den eigenen SSH-Befehl trifft
+        self._ssh_aktion("pkill -f 'xfce4-sessio[n]'; pkill -f 'termux-x1[1] :0'; "
+                         "am broadcast -a com.termux.x11.ACTION_STOP -p com.termux.x11 "
+                         ">/dev/null 2>&1; true", "Linux-Desktop beendet.")
+
+    def _prozessgrenze_aktiv(self) -> bool:
+        """True, wenn Android die Zahl der Termux-Hintergrundprozesse begrenzt."""
+        aus = self.handy.shell("settings get global "
+                               "settings_enable_monitor_phantom_procs")[1].strip()
+        maximum = self.handy.shell("device_config get activity_manager "
+                                   "max_phantom_processes")[1].strip()
+        return not (aus == "false" or (maximum.isdigit() and int(maximum) > 1000))
+
+    def prozessgrenze_aufheben(self) -> None:
+        if not self._ja("Die Android-Grenze für Hintergrundprozesse aufheben?\n\nAndroid "
+                        "erlaubt Apps sonst nur 32 Hintergrundprozesse und beendet Termux-"
+                        "Programme (SSH, Codex, Linux-Desktop) ohne Vorwarnung. Das ist die "
+                        "Entwickleroption „Einschränkungen für untergeordnete Prozesse "
+                        "deaktivieren“ und lässt sich dort jederzeit zurücknehmen."):
+            return
+        self._adb_aktion(
+            "settings put global settings_enable_monitor_phantom_procs false; "
+            "device_config set_sync_disabled_for_tests persistent; "
+            "device_config put activity_manager max_phantom_processes 2147483647",
+            "Prozessgrenze aufgehoben.")
+        self._nach_aktion_pruefen()
 
     def codex_starten(self) -> None:
         def ablauf():
@@ -3826,6 +3926,24 @@ class App(tk.Tk):
                           "Termux ist von der Akku-Optimierung ausgenommen."))])
         else:
             wartet("akku", "Termux ohne Akku-Optimierung", "Termux")
+
+        if usb_ok:
+            if self._prozessgrenze_aktiv():
+                punkt("phantom", "Android-Prozessgrenze aufgehoben", "warn",
+                      "Android beendet Termux-Programme, sobald zusammen mehr als 32 "
+                      "Hintergrundprozesse laufen. Das trifft SSH, Codex und den "
+                      "Linux-Desktop.",
+                      ["„Grenze aufheben“ drücken. Das Programm setzt die Einstellung per "
+                       "USB, nach einer Rückfrage.",
+                       "Oder am Handy: Entwickleroptionen → „Einschränkungen für "
+                       "untergeordnete Prozesse deaktivieren“ einschalten (ab Android 14).",
+                       "Zurücknehmen geht jederzeit über dieselbe Entwickleroption."],
+                      aktionen=[("Grenze aufheben", self.prozessgrenze_aufheben)])
+            else:
+                punkt("phantom", "Android-Prozessgrenze aufgehoben", "ok",
+                      "Android begrenzt die Termux-Hintergrundprozesse nicht.")
+        else:
+            wartet("phantom", "Android-Prozessgrenze aufgehoben", "die USB-Verbindung")
 
         scrcpy = finde_scrcpy()
         if scrcpy:
