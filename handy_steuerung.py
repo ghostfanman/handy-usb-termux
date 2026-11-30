@@ -15,17 +15,21 @@ Benötigt: Python 3 mit Tkinter, adb, ssh. Optional: scrcpy, Termux:API am Handy
 from __future__ import annotations
 
 import datetime as _dt
+import hashlib
 import json
 import os
+import platform
 import queue
 import re
 import shlex
 import shutil
 import signal
+import tarfile
 import subprocess
 import tempfile
 import threading
 import time
+import urllib.request
 import webbrowser
 import tkinter as tk
 from pathlib import Path
@@ -76,6 +80,27 @@ FARBE = {
 # Erklärungen, die beim Überfahren mit der Maus erscheinen (Schlüssel = Knopftext)
 TIPPS = {
     # Kopfbereich
+    "Einrichtung": "Prüft PC und Handy Schritt für Schritt und zeigt genau, was noch fehlt "
+                   "und wie es geht. Öffnet sich automatisch, wenn etwas nicht bereit ist.",
+    "Jetzt prüfen": "Prüft alle Punkte sofort erneut (passiert sonst alle paar Sekunden).",
+    "Schließen": "Schließt dieses Fenster.",
+    "Befehl kopieren": "Kopiert den Befehl in die Zwischenablage des PCs.",
+    "ADB neu starten": "Startet den ADB-Dienst auf dem PC neu. Hilft bei hängenden "
+                       "Verbindungen.",
+    "Termux automatisch installieren": "Lädt Termux von F-Droid und installiert es per USB "
+                                       "auf dem Handy.",
+    "Termux:API automatisch installieren": "Lädt Termux:API von F-Droid und installiert es "
+                                           "per USB auf dem Handy.",
+    "Automatisch einrichten": "Öffnet Termux, tippt die Einrichtung selbst ein und verbindet "
+                              "per SSH. Das Handy muss entsperrt sein und Internet haben.",
+    "Einrichtungsdatei aufs Handy legen": "Legt die Einrichtung als Skript in den "
+                                          "Download-Ordner des Handys, falls das "
+                                          "automatische Eintippen nicht klappt.",
+    "Alle erteilen": "Erteilt Termux:API per ADB alle Berechtigungen. Fragt vorher nach.",
+    "Einstellungsseite öffnen": "Öffnet am Handy die passende Einstellungsseite.",
+    "Termux ausnehmen": "Nimmt Termux und Termux:API von der Akku-Optimierung aus.",
+    "scrcpy automatisch installieren": "Lädt scrcpy von GitHub, prüft die Prüfsumme und "
+                                       "installiert es ohne Passwort in ~/.local.",
     "Verbinden": "Stellt die Verbindung her: wartet auf das Handy, weckt es, wartet aufs "
                  "Entsperren, leitet Port 8022 weiter und startet bei Bedarf Termux und sshd. "
                  "Fehlt openssh, wird es in einer neuen Termux-Sitzung eingerichtet.",
@@ -473,7 +498,7 @@ class Handy:
         self.shell("svc power stayon " + ("usb" if an else "false"), timeout=10)
 
     def vordergrund_app(self) -> str:
-        return self.shell("dumpsys activity activities | grep -m1 topResumedActivity",
+        return self.shell("dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity",
                           timeout=10)[1]
 
     def app_starten(self, paket: str) -> tuple[int, str]:
@@ -554,6 +579,88 @@ class Handy:
             return False
         rc, out = self.ssh("echo SSH-OK", timeout=10)
         return rc == 0 and "SSH-OK" in out
+
+
+# USB-Herstellerkennungen von Android-Handys (für den Hinweis "USB-Debugging aus")
+ANDROID_HERSTELLER = {
+    "04e8": "Samsung", "18d1": "Google", "2717": "Xiaomi", "12d1": "Huawei",
+    "2a70": "OnePlus", "22b8": "Motorola", "0fce": "Sony", "1004": "LG",
+    "22d9": "Oppo/Realme", "2d95": "Vivo", "2e04": "Nokia", "19d2": "ZTE",
+    "2ae5": "Fairphone", "1bbb": "Alcatel/TCL", "0bb4": "HTC",
+}
+# Hersteller, die unter dieser Kennung fast nur Handys anbieten
+NUR_HANDYS = {"18d1", "2717", "2a70", "22b8", "22d9", "2d95", "2e04", "2ae5"}
+HANDY_WOERTER = re.compile(r"galaxy|android|mtp|phone|adb|pixel|nexus|redmi|xperia|moto",
+                           re.IGNORECASE)
+
+
+def usb_handy_vermutet() -> str | None:
+    """Sucht per lsusb ein angestecktes Android-Handy, auch ohne USB-Debugging."""
+    _, out = ausfuehren(["lsusb"], timeout=5)
+    for zeile in out.splitlines():
+        m = re.search(r"ID ([0-9a-f]{4}):[0-9a-f]{4}\s*(.*)", zeile)
+        if not m or m.group(1) not in ANDROID_HERSTELLER:
+            continue
+        if m.group(1) in NUR_HANDYS or HANDY_WOERTER.search(m.group(2)):
+            return ANDROID_HERSTELLER[m.group(1)]
+    return None
+
+
+def herunterladen(url: str, ziel: Path, melden=None) -> None:
+    anfrage = urllib.request.Request(url, headers={"User-Agent": "handy-steuerung"})
+    with urllib.request.urlopen(anfrage, timeout=60) as antwort, open(ziel, "wb") as datei:
+        gesamt = int(antwort.headers.get("Content-Length") or 0)
+        geladen, naechste = 0, 25
+        while True:
+            block = antwort.read(1 << 16)
+            if not block:
+                break
+            datei.write(block)
+            geladen += len(block)
+            if melden and gesamt and geladen * 100 // gesamt >= naechste:
+                melden(f"  {naechste} % von {groesse_text(gesamt)} geladen")
+                naechste += 25
+
+
+def json_laden(url: str) -> dict:
+    anfrage = urllib.request.Request(url, headers={"User-Agent": "handy-steuerung"})
+    with urllib.request.urlopen(anfrage, timeout=30) as antwort:
+        return json.load(antwort)
+
+
+def fdroid_apk_url(paket: str) -> str:
+    """Download-Adresse der von F-Droid empfohlenen Version eines Pakets."""
+    daten = json_laden(f"https://f-droid.org/api/v1/packages/{paket}")
+    code = daten.get("suggestedVersionCode") or daten["packages"][0]["versionCode"]
+    return f"https://f-droid.org/repo/{paket}_{code}.apk"
+
+
+def einrichtungs_befehl(oeffentlich: str) -> str:
+    """Befehl, der Termux für den Zugriff von diesem PC einrichtet."""
+    return ("yes | pkg update && pkg install -y openssh termux-api termux-services && "
+            "mkdir -p ~/.ssh && chmod 700 ~/.ssh && "
+            f"echo {oeffentlich} >> ~/.ssh/authorized_keys && "
+            "chmod 600 ~/.ssh/authorized_keys && sshd; sv-enable sshd")
+
+
+def debug_schritte() -> list[str]:
+    return [
+        "Entwickleroptionen freischalten. Dazu die Einstellungen des Handys öffnen:",
+        "  Samsung: „Telefoninfo“ → „Softwareinformationen“ → 7-mal auf „Buildnummer“ "
+        "tippen.",
+        "  Xiaomi, Redmi, POCO: „Über das Telefon“ → 7-mal auf „MIUI-Version“ bzw. "
+        "„OS-Version“ tippen.",
+        "  Google Pixel und die meisten anderen: „Über das Telefon“ → 7-mal auf "
+        "„Build-Nummer“ tippen.",
+        "  Danach die PIN eingeben. Die Meldung „Du bist jetzt Entwickler“ erscheint.",
+        "In den Einstellungen „Entwickleroptionen“ öffnen (Samsung: ganz unten in der "
+        "Liste, bei anderen meist unter „System“).",
+        "„USB-Debugging“ einschalten und die Rückfrage bestätigen.",
+        "Nur Xiaomi, Redmi, POCO: zusätzlich „USB-Debugging (Sicherheitseinstellungen)“ "
+        "einschalten, sonst funktionieren Tippen und Wischen vom PC aus nicht.",
+        "USB-Kabel ab- und wieder anstecken. Auf dem Handy erscheint „USB-Debugging "
+        "zulassen?“: „Von diesem Computer immer zulassen“ ankreuzen und „Zulassen“ tippen.",
+    ]
 
 
 def schluessel_sicherstellen() -> str:
@@ -647,6 +754,11 @@ class App(tk.Tk):
         self.var_ssh = tk.StringVar(value="-")
         self.var_anlassen = tk.BooleanVar(value=True)
         self.anlassen = True          # Kopie für Hintergrund-Threads
+        self.assistent: tk.Toplevel | None = None
+        self.e_laeuft = False
+        self.e_daten: list[dict] = []
+        self.e_fest = False
+        self.auto_versucht: str | None = None
         self.logcat_proz: subprocess.Popen | None = None
         self.logfilter = ""
         self.shell_verlauf: list[str] = []
@@ -669,9 +781,6 @@ class App(tk.Tk):
                                                  daemon=True).start())
         self.protocol("WM_DELETE_WINDOW", self._beenden)
 
-        if not finde_adb():
-            messagebox.showerror(APP_TITEL, "adb wurde nicht gefunden.\n\n"
-                                 "Installieren mit: sudo apt install adb")
 
     # ======================================================================
     # Design
@@ -807,8 +916,12 @@ class App(tk.Tk):
 
         rechts = ttk.Frame(kopf)
         rechts.pack(side="right")
-        ttk.Button(rechts, text="Verbinden", style="Akzent.TButton",
-                   command=self.verbinden).pack(anchor="e")
+        knopfzeile = ttk.Frame(rechts)
+        knopfzeile.pack(anchor="e")
+        ttk.Button(knopfzeile, text="Einrichtung",
+                   command=self.einrichtung_oeffnen).pack(side="left", padx=(0, 6))
+        ttk.Button(knopfzeile, text="Verbinden", style="Akzent.TButton",
+                   command=self.verbinden).pack(side="left")
         self._haekchen(rechts, "Bildschirm bei USB anlassen", self.var_anlassen,
                        self._anlassen_umschalten).pack(anchor="e", pady=(6, 0))
         tiktok = ttk.Label(rechts, text="Folge mir auf TikTok: @emanuelefan",
@@ -1291,7 +1404,7 @@ class App(tk.Tk):
             ("Prozesse", lambda: self._adb_anzeigen(
                 "Prozesse", "top -b -n 1 -m 40")),
             ("Netzwerk", lambda: self._adb_anzeigen(
-                "Netzwerk", "ip -br addr; echo; dumpsys wifi | grep -m1 'mWifiInfo'")),
+                "Netzwerk", "ip -br addr; echo; dumpsys wifi 2>/dev/null | grep -m1 'mWifiInfo'")),
             ("Logcat speichern ...", self.logcat_speichern),
         ], zeile=0, spalte=2)
         self._knopfgruppe(s, "Verbindung", [
@@ -1492,20 +1605,34 @@ class App(tk.Tk):
                         geraet += "  [WLAN]"
                     akku = self.handy.akku()
                     self.ssh_bereit = self.handy.ssh_ok()
+                    # Einmal je Verbindung automatisch verbinden, sobald entsperrt
+                    if (not self.ssh_bereit and self.auto_versucht != self.handy.serial
+                            and not self.verbinden_sperre.locked()
+                            and not self.handy.gesperrt()):
+                        self.auto_versucht = self.handy.serial
+                        self.ssh_bereit = self._auto_verbinden()
                     if self.ssh_bereit:
                         ssh, stufe = "bereit", "gut"
                     else:
-                        ssh, stufe = "nicht verbunden (Verbinden drücken)", "warn"
-                elif z == "unauthorized":
-                    geraet, akku, ssh, stufe = ("USB-Debugging am Handy erlauben!", "-",
-                                                "-", "fehler")
-                    self.ssh_bereit = False
+                        ssh, stufe = "nicht verbunden (siehe Einrichtung)", "warn"
                 else:
-                    geraet = "nicht angeschlossen" if z == "kein Gerät" else z
-                    akku, ssh, stufe = "-", "-", "fehler"
+                    self.auto_versucht = None
                     self.ssh_bereit = False
+                    akku, ssh, stufe = "-", "-", "fehler"
+                    if z == "unauthorized":
+                        geraet = "Erlaubnis am Handy bestätigen (siehe Einrichtung)"
+                    elif z.startswith("no permissions"):
+                        geraet = "keine USB-Berechtigung am PC (siehe Einrichtung)"
+                    elif z == "kein Gerät":
+                        geraet = "nicht gefunden (siehe Einrichtung)"
+                    else:
+                        geraet = f"{z} (siehe Einrichtung)"
                 if letzter == "device" and z != "device":
                     self.melden(f"Verbindung getrennt: {geraet}", "fehler")
+                bereit = z == "device" and self.ssh_bereit
+                if not bereit and (letzter is None or (z != letzter and z != "kein Gerät")):
+                    # Beim Start oder beim Anstecken: Anleitung zeigen, wenn etwas fehlt
+                    self.meldungen.put(("aufruf", self.einrichtung_oeffnen))
                 letzter = z
                 self.meldungen.put(("status", (geraet, akku, ssh, stufe)))
             except Exception as fehler:
@@ -1586,12 +1713,7 @@ class App(tk.Tk):
 
         self.melden("Ersteinrichtung: installiere openssh und trage den Schlüssel ein. "
                     "Das kann einige Minuten dauern ...")
-        h.tippen(
-            "yes | pkg update && pkg install -y openssh termux-api termux-services && "
-            "mkdir -p ~/.ssh && chmod 700 ~/.ssh && "
-            f"echo {oeffentlich} >> ~/.ssh/authorized_keys && "
-            "chmod 600 ~/.ssh/authorized_keys && sshd; sv-enable sshd"
-        )
+        h.tippen(einrichtungs_befehl(oeffentlich))
         if self._warten(h.ssh_ok, 300, "Warte auf Abschluss der Einrichtung ..."):
             self._fertig()
         else:
@@ -2559,7 +2681,7 @@ class App(tk.Tk):
             ("Aktivität starten ...", self.aktivitaet_starten),
             ("Broadcast senden ...", self.broadcast_senden),
             ("Aktuelle App und Aktivität", lambda: self._adb_anzeigen(
-                "Vordergrund", "dumpsys activity activities | grep -E "
+                "Vordergrund", "dumpsys activity activities 2>/dev/null | grep -E "
                 "'topResumedActivity|mResumedActivity|mFocusedApp' | head -5")),
         ], zeile=1, spalte=0)
         self._knopfgruppe(s, "Diagnose", [
@@ -3163,6 +3285,586 @@ class App(tk.Tk):
             f"{d} notifications -e visible false",
         ]), "Demo-Modus an: aufgeräumte Statusleiste für Screenshots. Manche Hersteller "
             "ignorieren ihn.")
+
+
+    # ======================================================================
+    # Automatisch verbinden und Einrichtungs-Assistent
+    # ======================================================================
+    def _auto_verbinden(self) -> bool:
+        """Verbindet ohne Eintippen: Port weiterleiten, Termux starten, auf sshd warten."""
+        h = self.handy
+        if not SSH_SCHLUESSEL.exists():
+            return False
+        h.port_weiterleiten()
+        if h.ssh_ok():
+            return True
+        if "package:" not in h.shell(f"pm path {TERMUX_PAKET}")[1]:
+            return False
+        self.melden("Starte Termux, um automatisch per SSH zu verbinden ...")
+        h.termux_starten()
+        for _ in range(8):
+            time.sleep(1.5)
+            if h.ssh_ok():
+                self.melden("SSH zu Termux automatisch verbunden.", "gut")
+                return True
+        self.melden("Automatisch verbinden hat nicht geklappt. Die Einrichtung zeigt, "
+                    "was fehlt.")
+        return False
+
+    def einrichtung_oeffnen(self) -> None:
+        if self.assistent is not None and self.assistent.winfo_exists():
+            self.assistent.deiconify()
+            self.assistent.lift()
+            self._einrichtung_pruefen()
+            return
+        f = self._dialog("Einrichtung prüfen")
+        self.assistent = f
+        self.e_daten, self.e_fest = [], False
+        f.geometry(self._groesse(1150, 720))
+        rahmen = ttk.Frame(f, padding=12)
+        rahmen.pack(fill="both", expand=True)
+        ttk.Label(rahmen, text="Einrichtung von PC und Handy",
+                  style="Titel.TLabel").pack(anchor="w")
+        faktor = max(1.0, self.winfo_fpixels("1i") / 96)
+        ttk.Label(rahmen, text="Die Liste prüft sich alle paar Sekunden selbst. Grün ist "
+                               "erledigt, Rot muss erledigt werden, Gelb ist empfohlen. Ein "
+                               "Klick auf einen Punkt zeigt die Anleitung.",
+                  style="Leise.TLabel", wraplength=int(1080 * faktor)).pack(
+            anchor="w", pady=(2, 8))
+        inhalt = ttk.Frame(rahmen)
+        inhalt.pack(fill="both", expand=True)
+        inhalt.columnconfigure(1, weight=1)
+        inhalt.rowconfigure(0, weight=1)
+        self.e_liste = ttk.Treeview(inhalt, show="tree", selectmode="browse", height=14)
+        self.e_liste.column("#0", width=int(370 * faktor))
+        for tag, farbe in (("ok", FARBE["gut"]), ("fehler", FARBE["fehler"]),
+                           ("warn", FARBE["warn"]), ("wartet", FARBE["text2"])):
+            self.e_liste.tag_configure(tag, foreground=farbe)
+        self.e_liste.grid(row=0, column=0, sticky="ns")
+        self.e_liste.bind("<ButtonRelease-1>", lambda _e: self._einrichtung_klick())
+        detail = ttk.Frame(inhalt, padding=(14, 0, 0, 0))
+        detail.grid(row=0, column=1, sticky="nsew")
+        self.e_titel = ttk.Label(detail, text="", style="Titel.TLabel")
+        self.e_titel.pack(anchor="w")
+        self.e_info = ttk.Label(detail, text="", wraplength=int(700 * faktor),
+                                justify="left")
+        self.e_info.pack(anchor="w", pady=(4, 8))
+        self.e_text = self._textfeld(detail, hoehe=16)
+        self.e_text.configure(font=("TkDefaultFont", 10), spacing1=2, padx=8, pady=6)
+        self.e_text.pack(fill="both", expand=True)
+        self.e_text.tag_configure("nr", foreground=FARBE["akzent2"],
+                                  font=("TkDefaultFont", 10, "bold"))
+        self.e_text.tag_configure("code", foreground=FARBE["gut"],
+                                  font=("DejaVu Sans Mono", 10))
+        self.e_text.bind("<1>", lambda _e: self.e_text.focus_set(), add="+")
+        self.e_knoepfe = ttk.Frame(detail)
+        self.e_knoepfe.pack(fill="x", pady=(8, 0))
+        unten = ttk.Frame(rahmen)
+        unten.pack(fill="x", pady=(10, 0))
+        self.e_gesamt = ttk.Label(unten, text="Prüfe ...")
+        self.e_gesamt.pack(side="left")
+        ttk.Button(unten, text="Schließen", command=f.destroy).pack(side="right")
+        ttk.Button(unten, text="Jetzt prüfen", style="Akzent.TButton",
+                   command=self._einrichtung_pruefen).pack(side="right", padx=6)
+        self._tipps_anmelden(f)
+        self._einrichtung_pruefen()
+        self.after(4000, self._einrichtung_schleife)
+
+    def _einrichtung_schleife(self) -> None:
+        if self.assistent is None or not self.assistent.winfo_exists():
+            return
+        if not self.verbinden_sperre.locked():
+            self._einrichtung_pruefen()
+        self.after(4000, self._einrichtung_schleife)
+
+    def _einrichtung_pruefen(self) -> None:
+        if self.e_laeuft:
+            return
+        self.e_laeuft = True
+
+        def ablauf():
+            try:
+                daten = self._pruefungen()
+                self.meldungen.put(("aufruf", lambda: self._einrichtung_zeigen(daten)))
+            except Exception as fehler:
+                self.melden(f"Fehler bei der Prüfung: {fehler}")
+            finally:
+                self.e_laeuft = False
+        threading.Thread(target=ablauf, daemon=True).start()
+
+    def _einrichtung_klick(self) -> None:
+        self.e_fest = True
+        self._einrichtung_detail(erzwingen=True)
+
+    def _einrichtung_zeigen(self, daten: list[dict]) -> None:
+        if self.assistent is None or not self.assistent.winfo_exists():
+            return
+        def kern(d):
+            # Vergleich ohne die Knopf-Funktionen (die sind bei jeder Prüfung neu)
+            return (d["status"], d["info"], tuple(d["schritte"]), d.get("befehl"),
+                    tuple(a[0] for a in d.get("aktionen", [])))
+        alt = {d["id"]: kern(d) for d in self.e_daten}
+        self.e_daten = daten
+        zeichen = {"ok": "✓", "fehler": "✗", "warn": "!", "wartet": "…"}
+        auswahl = self.e_liste.selection()
+        self.e_liste.delete(*self.e_liste.get_children())
+        for d in daten:
+            self.e_liste.insert("", "end", iid=d["id"], tags=(d["status"],),
+                                text=f" {zeichen[d['status']]}  {d['titel']}")
+        ziel = auswahl[0] if (self.e_fest and auswahl and
+                              self.e_liste.exists(auswahl[0])) else None
+        if ziel is None:
+            offen = ([d for d in daten if d["status"] == "fehler"] or
+                     [d for d in daten if d["status"] == "warn"] or daten)
+            ziel = offen[0]["id"]
+        self.e_liste.selection_set(ziel)
+        self.e_liste.see(ziel)
+        neu = next(d for d in daten if d["id"] == ziel)
+        self._einrichtung_detail(erzwingen=alt.get(ziel) != kern(neu) or not auswahl
+                                 or auswahl[0] != ziel)
+        fehler = [d for d in daten if d["status"] == "fehler"]
+        warn = [d for d in daten if d["status"] == "warn"]
+        if fehler:
+            self.e_gesamt.configure(text=f"{len(fehler)} Punkt(e) fehlen noch, "
+                                         f"{len(warn)} empfohlen.", style="Fehler.TLabel")
+        elif warn:
+            self.e_gesamt.configure(text=f"Grundfunktionen bereit. {len(warn)} Punkt(e) "
+                                         "für den vollen Umfang empfohlen.",
+                                    style="Warn.TLabel")
+        else:
+            self.e_gesamt.configure(text="Alles bereit. Das Programm kann in vollem Umfang "
+                                         "genutzt werden.", style="Gut.TLabel")
+
+    def _einrichtung_detail(self, erzwingen: bool = False) -> None:
+        if not erzwingen or not self.e_liste.selection():
+            return
+        kennung = self.e_liste.selection()[0]
+        d = next((x for x in self.e_daten if x["id"] == kennung), None)
+        if d is None:
+            return
+        self.e_titel.configure(text=d["titel"], style={
+            "ok": "Gut.TLabel", "fehler": "Fehler.TLabel", "warn": "Warn.TLabel"}.get(
+            d["status"], "Titel.TLabel"))
+        self.e_info.configure(text=d["info"])
+        feld = self.e_text
+        feld.configure(state="normal")
+        feld.delete("1.0", "end")
+        nummer = 0
+        schritte = d["schritte"]
+        for i, schritt in enumerate(schritte):
+            if schritt.startswith("  "):
+                feld.insert("end", "      • " + schritt.strip() + "\n")
+            else:
+                nummer += 1
+                feld.insert("end", f"{nummer}. ", "nr")
+                feld.insert("end", schritt + "\n")
+            # Leerzeile nur, wenn kein Unterpunkt folgt
+            if i + 1 >= len(schritte) or not schritte[i + 1].startswith("  "):
+                feld.insert("end", "\n")
+        if d.get("befehl"):
+            feld.insert("end", "Befehl:\n", "nr")
+            feld.insert("end", d["befehl"] + "\n", "code")
+        if not d["schritte"] and not d.get("befehl"):
+            feld.insert("end", "Nichts zu tun." if d["status"] == "ok" else "")
+        feld.configure(state="disabled")
+        for kind in self.e_knoepfe.winfo_children():
+            kind.destroy()
+        aktionen = list(d.get("aktionen", []))
+        if d.get("befehl"):
+            befehl = d["befehl"]
+            aktionen.append(("Befehl kopieren",
+                             lambda: self._in_ablage(befehl, "Befehl kopiert.")))
+        for i, (text, befehl_fn) in enumerate(aktionen):
+            knopf = ttk.Button(self.e_knoepfe, text=text, command=befehl_fn,
+                               style="Akzent.TButton" if i == 0 else "TButton")
+            knopf.pack(side="left", padx=(0, 6))
+            if text in TIPPS:
+                self.tooltip.anmelden(knopf, TIPPS[text])
+
+    def _paket_quelle(self, paket: str) -> str | None:
+        """None = nicht installiert, sonst der Installer (kann leer sein)."""
+        if "package:" not in self.handy.shell(f"pm path {paket}")[1]:
+            return None
+        # Ohne grep -m1: das vorzeitige Ende ließe dumpsys eine Fehlermeldung schreiben
+        _, out = self.handy.shell(f"dumpsys package {paket} 2>/dev/null | "
+                                  "grep installerPackageName")
+        zeile = next((z for z in out.splitlines() if "installerPackageName=" in z), "")
+        return zeile.split("=", 1)[1].strip() if zeile else ""
+
+    @staticmethod
+    def _quelle_name(installer: str) -> str:
+        return {"org.fdroid.fdroid": "F-Droid", "com.android.vending": "Google Play",
+                "com.android.shell": "per USB installiert",
+                "com.android.packageinstaller": "APK-Datei",
+                "com.google.android.packageinstaller": "APK-Datei"}.get(
+            installer, installer or "unbekannt")
+
+    def _pruefungen(self) -> list[dict]:
+        h = self.handy
+        punkte: list[dict] = []
+
+        def punkt(kennung, titel, status, info, schritte=(), befehl=None, aktionen=()):
+            punkte.append({"id": kennung, "titel": titel, "status": status, "info": info,
+                           "schritte": list(schritte), "befehl": befehl,
+                           "aktionen": list(aktionen)})
+
+        def wartet(kennung, titel, worauf):
+            punkt(kennung, titel, "wartet", f"Wird geprüft, sobald {worauf} erledigt ist.")
+
+        # ----- PC -----
+        adb = finde_adb()
+        if adb:
+            punkt("adb", "PC: ADB installiert", "ok", f"Gefunden: {adb}")
+        else:
+            punkt("adb", "PC: ADB installiert", "fehler",
+                  "ADB fehlt. Ohne ADB kann das Programm nicht mit dem Handy sprechen.",
+                  ["Ein Terminal öffnen (Strg+Alt+T).",
+                   "Den Befehl unten eingeben und mit dem eigenen Passwort bestätigen.",
+                   "Danach hier „Jetzt prüfen“ drücken."], "sudo apt install adb")
+        if shutil.which("ssh") and shutil.which("ssh-keygen"):
+            punkt("ssh", "PC: SSH installiert", "ok", "ssh und ssh-keygen sind vorhanden.")
+        else:
+            punkt("ssh", "PC: SSH installiert", "fehler",
+                  "SSH fehlt. Es wird für Termux-Befehle, Kamera, Standort und Co. gebraucht.",
+                  ["Ein Terminal öffnen (Strg+Alt+T).", "Den Befehl unten ausführen."],
+                  "sudo apt install openssh-client")
+
+        # ----- USB -----
+        z = h.zustand() if adb else "kein adb"
+        usb_ok = z == "device"
+        titel = "Handy per USB verbunden"
+        if usb_ok:
+            art = "USB" if h.ist_usb() else "WLAN"
+            punkt("usb", titel, "ok", f"{h.modell()} ist über {art} verbunden.")
+        elif not adb:
+            wartet("usb", titel, "ADB auf dem PC")
+        elif z == "unauthorized":
+            punkt("usb", titel, "fehler",
+                  "Das Handy ist angesteckt, wartet aber auf deine Erlaubnis für diesen PC.",
+                  ["Handy entsperren.",
+                   "Auf dem Handy steht „USB-Debugging zulassen?“. „Von diesem Computer "
+                   "immer zulassen“ ankreuzen und „Zulassen“ tippen.",
+                   "Erscheint keine Frage: USB-Kabel ab- und wieder anstecken.",
+                   "Hilft das nicht: In den Entwickleroptionen „USB-Debugging-"
+                   "Autorisierungen widerrufen“ tippen, dann neu anstecken."],
+                  aktionen=[("ADB neu starten", self.adb_neustart)])
+        elif z.startswith("no permissions") or "permission" in z:
+            punkt("usb", titel, "fehler",
+                  "Linux erlaubt dem Programm keinen Zugriff auf das Handy (USB-Regeln fehlen).",
+                  ["Ein Terminal öffnen (Strg+Alt+T).",
+                   "Den Befehl unten ausführen. Er installiert die Android-USB-Regeln und "
+                   "nimmt dich in die Gruppe plugdev auf.",
+                   "Einmal ab- und wieder anmelden (oder den PC neu starten).",
+                   "USB-Kabel neu anstecken."],
+                  "sudo apt install android-sdk-platform-tools-common && "
+                  "sudo usermod -aG plugdev $USER")
+        elif z == "offline":
+            punkt("usb", titel, "fehler", "Das Handy meldet sich, antwortet aber nicht.",
+                  ["USB-Kabel ab- und wieder anstecken.",
+                   "Hilft das nicht: „ADB neu starten“ drücken.",
+                   "Notfalls am Handy USB-Debugging aus- und wieder einschalten."],
+                  aktionen=[("ADB neu starten", self.adb_neustart)])
+        else:
+            hersteller = usb_handy_vermutet()
+            if hersteller:
+                punkt("usb", titel, "fehler",
+                      f"Ein {hersteller}-Handy steckt am USB, aber USB-Debugging ist noch "
+                      "aus. So schaltest du es ein:", debug_schritte(),
+                      aktionen=[("ADB neu starten", self.adb_neustart)])
+            else:
+                punkt("usb", titel, "fehler", "Kein Handy gefunden.",
+                      ["Handy mit einem USB-Datenkabel an den PC anstecken. Manche Kabel "
+                       "laden nur und übertragen keine Daten, dann ein anderes probieren.",
+                       "Handy entsperren. Fragt es, wofür USB genutzt werden soll: "
+                       "„Dateiübertragung“ wählen."] + debug_schritte(),
+                      aktionen=[("ADB neu starten", self.adb_neustart)])
+
+        # ----- Handy -----
+        if usb_ok:
+            if h.gesperrt():
+                punkt("sperre", "Handy entsperrt", "warn",
+                      "Das Handy ist gesperrt. Gesperrt nimmt es keine Eingaben vom PC an.",
+                      ["Handy entsperren (PIN, Muster oder Fingerabdruck).",
+                       "Tipp: „Bildschirm bei USB anlassen“ oben rechts im Programm "
+                       "verhindert, dass es sich während der Arbeit wieder sperrt."])
+            else:
+                punkt("sperre", "Handy entsperrt", "ok", "Das Handy ist entsperrt.")
+        else:
+            wartet("sperre", "Handy entsperrt", "die USB-Verbindung")
+
+        termux = api = None
+        if usb_ok:
+            termux = self._paket_quelle(TERMUX_PAKET)
+            api = self._paket_quelle(TERMUX_API)
+            installieren_t = ("Termux automatisch installieren",
+                              lambda: self.fdroid_installieren(TERMUX_PAKET))
+            if termux is None:
+                punkt("termux", "Termux installiert", "fehler",
+                      "Termux fehlt. Es stellt die Linux-Umgebung auf dem Handy bereit.",
+                      ["„Termux automatisch installieren“ drücken. Das Programm lädt Termux "
+                       "von F-Droid (gut 100 MB) und installiert es per USB.",
+                       "Fragt das Handy nach („Über USB installieren“, Play Protect), dort "
+                       "bestätigen.",
+                       "Alternativ am Handy die App F-Droid oder f-droid.org öffnen, nach "
+                       "„Termux“ suchen und installieren.",
+                       "Termux nicht aus dem Google Play Store nehmen. Diese Version ist "
+                       "veraltet und passt nicht zu Termux:API aus F-Droid.",
+                       "Nach der Installation Termux einmal öffnen und warten, bis unten "
+                       "das Zeichen $ erscheint. Beim ersten Start lädt Termux Grunddateien "
+                       "aus dem Internet."], aktionen=[installieren_t])
+            elif termux == "com.android.vending":
+                punkt("termux", "Termux installiert", "warn",
+                      "Termux stammt aus dem Google Play Store. Diese Version ist veraltet.",
+                      ["Termux am Handy deinstallieren (Einstellungen → Apps → Termux). "
+                       "Achtung: Dateien in Termux gehen dabei verloren.",
+                       "Danach „Termux automatisch installieren“ drücken."],
+                      aktionen=[installieren_t])
+            else:
+                punkt("termux", "Termux installiert", "ok",
+                      f"Installiert, Quelle: {self._quelle_name(termux)}.")
+            installieren_a = ("Termux:API automatisch installieren",
+                              lambda: self.fdroid_installieren(TERMUX_API))
+            if api is None:
+                punkt("api", "Termux:API installiert", "fehler",
+                      "Termux:API fehlt. Ohne die App gehen Kamera, Standort, SMS, "
+                      "Taschenlampe, Vorlesen und Co. nicht.",
+                      ["„Termux:API automatisch installieren“ drücken (etwa 4 MB von "
+                       "F-Droid).",
+                       "Termux:API muss aus derselben Quelle stammen wie Termux, sonst "
+                       "passen die Signaturen nicht zusammen.",
+                       "Die App selbst muss man nicht öffnen, sie arbeitet im Hintergrund."],
+                      aktionen=[installieren_a])
+            elif termux and api != termux and "" not in (api, termux):
+                punkt("api", "Termux:API installiert", "warn",
+                      f"Termux ({self._quelle_name(termux)}) und Termux:API "
+                      f"({self._quelle_name(api)}) stammen aus verschiedenen Quellen.",
+                      ["Beide Apps müssen aus derselben Quelle stammen, sonst verweigert "
+                       "Termux:API den Dienst.",
+                       "Termux:API am Handy deinstallieren und hier neu installieren."],
+                      aktionen=[installieren_a])
+            else:
+                punkt("api", "Termux:API installiert", "ok",
+                      f"Installiert, Quelle: {self._quelle_name(api)}.")
+        else:
+            wartet("termux", "Termux installiert", "die USB-Verbindung")
+            wartet("api", "Termux:API installiert", "die USB-Verbindung")
+
+        ssh_ok = False
+        if usb_ok and termux is not None:
+            h.port_weiterleiten()
+            ssh_ok = h.ssh_ok()
+            if ssh_ok:
+                punkt("einrichtung", "Termux für den PC eingerichtet (SSH)", "ok",
+                      "SSH zu Termux steht. Alle Termux-Funktionen sind nutzbar.")
+            else:
+                befehl = einrichtungs_befehl(schluessel_sicherstellen())
+                punkt("einrichtung", "Termux für den PC eingerichtet (SSH)", "fehler",
+                      "Termux ist noch nicht für den Zugriff von diesem PC eingerichtet.",
+                      ["Handy entsperren. Das Handy braucht Internet.",
+                       "„Automatisch einrichten“ drücken. Das Programm öffnet Termux, startet "
+                       "eine neue Sitzung und tippt die Einrichtung selbst ein: openssh, die "
+                       "Termux:API-Werkzeuge und den Schlüssel für diesen PC. Das dauert "
+                       "ein bis drei Minuten. Laufende Termux-Sitzungen bleiben unberührt.",
+                       "Klappt das nicht (zum Beispiel bei Android 12 oder älter): "
+                       "„Einrichtungsdatei aufs Handy legen“ drücken. Dann in Termux "
+                       "eingeben:",
+                       "  termux-setup-storage   (den Zugriff auf Dateien erlauben)",
+                       "  bash ~/storage/downloads/handy-steuerung-setup.sh",
+                       "Oder den Befehl unten in Termux abtippen und mit der Eingabetaste "
+                       "abschicken.",
+                       "Danach hier „Jetzt prüfen“ drücken."], befehl,
+                      aktionen=[("Automatisch einrichten", self.verbinden),
+                                ("Einrichtungsdatei aufs Handy legen",
+                                 self.einrichtungsdatei_senden)])
+        else:
+            wartet("einrichtung", "Termux für den PC eingerichtet (SSH)", "Termux")
+
+        if usb_ok and api is not None:
+            erteilt = dict(self._rechte_lesen(TERMUX_API))
+            fehlend = [r for r in API_RECHTE if r in erteilt and not erteilt[r]]
+            if fehlend:
+                punkt("rechte", "Berechtigungen für Termux:API", "warn",
+                      f"{len(fehlend)} Berechtigung(en) fehlen: " +
+                      ", ".join(r.split(".")[-1] for r in fehlend),
+                      ["„Alle erteilen“ drücken. Das Programm erteilt sie per USB, nach "
+                       "einer Rückfrage.",
+                       "Oder am Handy: Einstellungen → Apps → Termux:API → Berechtigungen.",
+                       "Ohne diese Rechte fragt das Programm bei der ersten Nutzung von "
+                       "Kamera, Standort und Co. nach."],
+                      aktionen=[("Alle erteilen", self.alle_rechte)])
+            else:
+                punkt("rechte", "Berechtigungen für Termux:API", "ok",
+                      "Alle benötigten Berechtigungen sind erteilt.")
+            if TERMUX_API in h.shell("settings get secure enabled_notification_listeners")[1]:
+                punkt("benachrichtigung", "Benachrichtigungszugriff (optional)", "ok",
+                      "Termux:API darf Benachrichtigungen lesen.")
+            else:
+                punkt("benachrichtigung", "Benachrichtigungszugriff (optional)", "warn",
+                      "Nur nötig für „Benachrichtigungen lesen“.",
+                      ["„Einstellungsseite öffnen“ drücken. Am Handy öffnet sich "
+                       "„Benachrichtigungszugriff“.",
+                       "Termux:API einschalten und bestätigen.",
+                       "Hinweis: Damit kann Termux:API alle Benachrichtigungen lesen, auch "
+                       "Nachrichten und Bestätigungscodes. Nur einschalten, wenn du die "
+                       "Funktion brauchst."],
+                      aktionen=[("Einstellungsseite öffnen", lambda: self._adb_aktion(
+                          "am start -a android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS",
+                          "Einstellungsseite am Handy geöffnet."))])
+        else:
+            wartet("rechte", "Berechtigungen für Termux:API", "Termux:API")
+            wartet("benachrichtigung", "Benachrichtigungszugriff (optional)", "Termux:API")
+
+        if usb_ok and termux is not None:
+            ausnahmen = h.shell("dumpsys deviceidle whitelist")[1]
+            if f",{TERMUX_PAKET}," in ausnahmen:
+                punkt("akku", "Termux ohne Akku-Optimierung", "ok",
+                      "Android hält Termux im Hintergrund nicht an.")
+            else:
+                punkt("akku", "Termux ohne Akku-Optimierung", "warn",
+                      "Android kann Termux im Hintergrund anhalten. Dann bricht SSH ab.",
+                      ["„Termux ausnehmen“ drücken.",
+                       "Oder am Handy: Einstellungen → Apps → Termux → Akku → "
+                       "„Nicht eingeschränkt“."],
+                      aktionen=[("Termux ausnehmen", lambda: self._adb_aktion(
+                          f"dumpsys deviceidle whitelist +{TERMUX_PAKET}; "
+                          f"dumpsys deviceidle whitelist +{TERMUX_API}",
+                          "Termux ist von der Akku-Optimierung ausgenommen."))])
+        else:
+            wartet("akku", "Termux ohne Akku-Optimierung", "Termux")
+
+        scrcpy = finde_scrcpy()
+        if scrcpy:
+            version = ausfuehren([scrcpy, "--version"], timeout=10)[1].split("\n")[0]
+            punkt("scrcpy", "PC: scrcpy (Bildschirm am PC)", "ok", version or scrcpy)
+        else:
+            punkt("scrcpy", "PC: scrcpy (Bildschirm am PC)", "warn",
+                  "scrcpy fehlt. Es wird für alle Funktionen im Reiter Bildschirm gebraucht.",
+                  ["„scrcpy automatisch installieren“ drücken. Das Programm lädt die "
+                   "offizielle Version von GitHub, prüft die Prüfsumme und installiert sie "
+                   "in ~/.local, ohne Passwort.",
+                   "Oder über die Paketverwaltung mit dem Befehl unten (oft eine ältere "
+                   "Version)."], "sudo apt install scrcpy",
+                  aktionen=[("scrcpy automatisch installieren", self.scrcpy_installieren)])
+        return punkte
+
+    # ---------- Aktionen des Assistenten ----------
+    def _nach_aktion_pruefen(self) -> None:
+        self.meldungen.put(("aufruf", self._einrichtung_pruefen))
+
+    def adb_neustart(self) -> None:
+        def ablauf():
+            ausfuehren([self.handy.adb, "kill-server"], timeout=15)
+            rc, out = ausfuehren([self.handy.adb, "start-server"], timeout=30)
+            self.melden("ADB neu gestartet." if rc == 0 else f"Fehler: {out}",
+                        "gut" if rc == 0 else "fehler")
+            self._nach_aktion_pruefen()
+        self._hg(ablauf)
+
+    def fdroid_installieren(self, paket: str) -> None:
+        name = "Termux" if paket == TERMUX_PAKET else "Termux:API"
+        if not self._ja(f"{name} von F-Droid (f-droid.org) herunterladen und per USB auf dem "
+                        "Handy installieren?\n\nFragt das Handy nach („Über USB installieren“ "
+                        "oder Play Protect), dort bestätigen."):
+            return
+
+        def ablauf():
+            try:
+                url = fdroid_apk_url(paket)
+                ziel = Path(tempfile.gettempdir()) / f"{paket}.apk"
+                self.melden(f"Lade {name} von F-Droid ...")
+                herunterladen(url, ziel, self.melden)
+                self.melden(f"Installiere {name} auf dem Handy ...")
+                rc, out = self.handy.adb_cmd("install", "-r", str(ziel), timeout=900)
+                ziel.unlink(missing_ok=True)
+                if "Success" in out:
+                    self.melden(f"{name} installiert.", "gut")
+                    if paket == TERMUX_PAKET:
+                        self.handy.termux_starten()
+                        self.melden("Termux ist geöffnet und lädt beim ersten Start seine "
+                                    "Grunddateien. Warte, bis unten das Zeichen $ erscheint.")
+                elif "UPDATE_INCOMPATIBLE" in out or "SIGNATURES" in out:
+                    self.melden(f"Fehler: Auf dem Handy ist {name} aus einer anderen Quelle "
+                                "installiert. Bitte diese Version zuerst am Handy "
+                                "deinstallieren.")
+                else:
+                    self.melden(f"Fehler bei der Installation: {out[-300:]}")
+            except Exception as fehler:
+                self.melden(f"Fehler beim Herunterladen: {fehler}")
+            self._nach_aktion_pruefen()
+        self._hg(ablauf)
+
+    def einrichtungsdatei_senden(self) -> None:
+        def ablauf():
+            skript = ("#!/data/data/com.termux/files/usr/bin/bash\n"
+                      "# Richtet Termux für die Handy-Steuerung ein\n"
+                      + einrichtungs_befehl(schluessel_sicherstellen()) +
+                      "\necho\necho 'Fertig. Am PC jetzt „Jetzt prüfen“ drücken.'\n")
+            lokal = Path(tempfile.gettempdir()) / "handy-steuerung-setup.sh"
+            lokal.write_text(skript, encoding="utf-8")
+            rc, out = self.handy.adb_cmd("push", str(lokal),
+                                         "/sdcard/Download/handy-steuerung-setup.sh")
+            lokal.unlink(missing_ok=True)
+            if rc == 0:
+                self.melden("Einrichtungsdatei liegt im Download-Ordner des Handys. In Termux "
+                            "eingeben: termux-setup-storage, dann "
+                            "bash ~/storage/downloads/handy-steuerung-setup.sh", "gut")
+            else:
+                self.melden(f"Fehler: {out}")
+        self._hg(ablauf)
+
+    def scrcpy_installieren(self) -> None:
+        if platform.machine().lower() not in ("x86_64", "amd64"):
+            self.melden("Fehler: Die automatische Installation gibt es nur für x86_64. "
+                        "Bitte „sudo apt install scrcpy“ verwenden.")
+            return
+        if not self._ja("scrcpy von GitHub (Genymobile/scrcpy) herunterladen und in "
+                        "~/.local installieren?"):
+            return
+
+        def ablauf():
+            try:
+                info = json_laden(
+                    "https://api.github.com/repos/Genymobile/scrcpy/releases/latest")
+                dateien = {a["name"]: a["browser_download_url"] for a in info["assets"]}
+                name = next(n for n in dateien if n.startswith("scrcpy-linux-x86_64")
+                            and n.endswith(".tar.gz"))
+                ordner = Path(tempfile.mkdtemp(prefix="scrcpy-"))
+                archiv = ordner / name
+                self.melden(f"Lade {name} ...")
+                herunterladen(dateien[name], archiv, self.melden)
+                summen = ordner / "SHA256SUMS.txt"
+                herunterladen(dateien["SHA256SUMS.txt"], summen)
+                soll = next(z.split()[0] for z in summen.read_text().splitlines()
+                            if z.strip().endswith(name))
+                ist = hashlib.sha256(archiv.read_bytes()).hexdigest()
+                if soll != ist:
+                    self.melden("Fehler: Die Prüfsumme stimmt nicht. Abgebrochen.")
+                    return
+                ziel = Path.home() / ".local" / "opt"
+                ziel.mkdir(parents=True, exist_ok=True)
+                with tarfile.open(archiv) as tar:
+                    for eintrag in tar.getmembers():
+                        if eintrag.name.startswith(("/", "..")) or ".." in eintrag.name:
+                            raise RuntimeError("Unsicherer Pfad im Archiv")
+                    try:
+                        tar.extractall(ordner / "entpackt", filter="data")
+                    except TypeError:   # Python vor 3.12
+                        tar.extractall(ordner / "entpackt")
+                quelle = next((ordner / "entpackt").iterdir())
+                shutil.rmtree(ziel / "scrcpy", ignore_errors=True)
+                shutil.move(str(quelle), str(ziel / "scrcpy"))
+                shutil.rmtree(ordner, ignore_errors=True)
+                starter = Path.home() / ".local" / "bin" / "scrcpy"
+                starter.parent.mkdir(parents=True, exist_ok=True)
+                starter.write_text("#!/bin/sh\n# scrcpy aus ~/.local/opt, nutzt das System-adb\n"
+                                   "[ -x /usr/bin/adb ] && export ADB=/usr/bin/adb\n"
+                                   'exec "$HOME/.local/opt/scrcpy/scrcpy" "$@"\n')
+                starter.chmod(0o755)
+                self.melden(f"scrcpy {info.get('tag_name', '')} installiert.", "gut")
+            except Exception as fehler:
+                self.melden(f"Fehler bei der scrcpy-Installation: {fehler}")
+            self._nach_aktion_pruefen()
+        self._hg(ablauf)
 
     # ======================================================================
     # Erklärungen und Zwischenablage

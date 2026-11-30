@@ -23,6 +23,18 @@ Handy:
 2. [Termux](https://f-droid.org/packages/com.termux/) und [Termux:API](https://f-droid.org/packages/com.termux.api/) aus derselben Quelle installieren (zum Beispiel beide von F-Droid).
 3. Termux einmal öffnen. openssh, termux-api und termux-services richtet das Programm beim ersten Verbinden selbst ein.
 
+## Einrichtung mit Assistent
+
+Beim Start sucht das Programm das Handy automatisch. Ist etwas noch nicht bereit, öffnet sich der Einrichtungs-Assistent (später jederzeit über den Knopf **Einrichtung**). Er prüft alle paar Sekunden:
+
+- PC: ADB, SSH, scrcpy
+- USB-Verbindung: kein Handy, Handy steckt aber USB-Debugging ist aus (erkennt Samsung, Google, Xiaomi und weitere am USB-Anschluss), Erlaubnis am Handy fehlt, fehlende USB-Rechte unter Linux, Verbindung hängt
+- Handy: gesperrt, Termux und Termux:API installiert und aus derselben Quelle, Termux für den PC eingerichtet, Berechtigungen, Benachrichtigungszugriff, Akku-Optimierung
+
+Zu jedem offenen Punkt zeigt er eine nummerierte Anleitung und, wo es geht, einen Knopf, der den Schritt erledigt: Termux und Termux:API von F-Droid herunterladen und per USB installieren, Termux automatisch einrichten, Einrichtungsskript aufs Handy legen, Berechtigungen erteilen, scrcpy von GitHub installieren (mit Prüfsumme), ADB neu starten.
+
+Ist alles eingerichtet, verbindet sich das Programm beim Anstecken selbst: Es leitet den Port weiter, öffnet Termux und wartet auf sshd.
+
 ## Ablauf
 
 1. Handy per USB anstecken. Beim ersten Mal am Handy „USB-Debugging zulassen“ bestätigen.
