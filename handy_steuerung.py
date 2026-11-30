@@ -56,6 +56,20 @@ API_RECHTE = [
     "android.permission.READ_CONTACTS",
     "android.permission.READ_PHONE_STATE",
 ]
+# Bekannte Orte je Schnellzugriff, je nach Hersteller und App-Variante verschieden
+SCHNELLZUGRIFF = {
+    "Kamera": ["/sdcard/DCIM/Camera", "/sdcard/DCIM/100ANDRO", "/sdcard/DCIM"],
+    "Screenshots": ["/sdcard/DCIM/Screenshots", "/sdcard/Pictures/Screenshots",
+                    "/sdcard/Screenshots"],
+    "Downloads": ["/sdcard/Download"],
+    "Dokumente": ["/sdcard/Documents"],
+    "WhatsApp-Medien": [
+        "/sdcard/Android/media/com.whatsapp/WhatsApp/Media",
+        "/sdcard/Android/media/com.whatsapp.w4b/WhatsApp Business/Media",
+        "/sdcard/WhatsApp/Media",
+        "/sdcard/WhatsApp Business/Media",
+    ],
+}
 SCREENSHOT_ORDNER = Path.home() / "Bilder" / "Handy-Screenshots"
 AUFNAHME_ORDNER = Path.home() / "Videos" / "Handy-Aufnahmen"
 HANDY_ORDNER = Path.home() / "Bilder" / "Handy-Fotos"
@@ -221,7 +235,8 @@ TIPPS = {
     "Screenshots": "Springt zum Screenshot-Ordner.",
     "Downloads": "Springt zum Download-Ordner.",
     "Dokumente": "Springt zum Dokumente-Ordner.",
-    "WhatsApp-Medien": "Springt zu den WhatsApp-Bildern, -Videos und -Sprachnachrichten.",
+    "WhatsApp-Medien": "Springt zu den WhatsApp-Bildern, -Videos und -Sprachnachrichten "
+                       "(normales WhatsApp oder WhatsApp Business).",
     # Termux
     "Ausführen": "Führt den Befehl in Termux aus und zeigt die Ausgabe darunter (auch Eingabetaste).",
     "Leeren": "Leert das Ausgabefeld.",
@@ -990,9 +1005,9 @@ class App(tk.Tk):
         ], zeile=0, spalte=1)
         self._knopfgruppe(s, "Dateien", [
             ("Datei aufs Handy", lambda: self.dateien_senden("/sdcard/Download")),
-            ("Kamera-Fotos holen", lambda: self._ordner_holen_dialog("/sdcard/DCIM/Camera")),
+            ("Kamera-Fotos holen", lambda: self._ordner_holen_dialog("Kamera")),
             ("Screenshots holen",
-             lambda: self._ordner_holen_dialog("/sdcard/DCIM/Screenshots")),
+             lambda: self._ordner_holen_dialog("Screenshots")),
         ], zeile=0, spalte=2)
         self._knopfgruppe(s, "Mitteilen", [
             ("Benachrichtigung senden", self.benachrichtigung),
@@ -1293,14 +1308,9 @@ class App(tk.Tk):
             ttk.Button(knoepfe, text=text, command=befehl, style=stil).pack(fill="x", pady=2)
         ttk.Separator(knoepfe).pack(fill="x", pady=8)
         ttk.Label(knoepfe, text="Schnellzugriff", style="Leise.TLabel").pack(anchor="w")
-        for text, pfad in [("Kamera", "/sdcard/DCIM/Camera"),
-                           ("Screenshots", "/sdcard/DCIM/Screenshots"),
-                           ("Downloads", "/sdcard/Download"),
-                           ("Dokumente", "/sdcard/Documents"),
-                           ("WhatsApp-Medien",
-                            "/sdcard/Android/media/com.whatsapp/WhatsApp/Media")]:
+        for text in SCHNELLZUGRIFF:
             ttk.Button(knoepfe, text=text,
-                       command=lambda p=pfad: self.datei_gehe(p)).pack(fill="x", pady=1)
+                       command=lambda n=text: self.schnellzugriff(n)).pack(fill="x", pady=1)
 
     # ---------- Reiter: Termux ----------
     def _reiter_termux(self, s) -> None:
@@ -2483,10 +2493,40 @@ class App(tk.Tk):
         quellen = [self._voll(e["name"]) for e in auswahl]
         self._hg(lambda: self._holen(quellen, ziel))
 
-    def _ordner_holen_dialog(self, quelle: str) -> None:
-        ziel = filedialog.askdirectory(parent=self, title=f"Zielordner für {quelle}")
-        if ziel:
-            self._hg(lambda: self._holen([quelle], ziel))
+    def _vorhandener_ordner(self, name: str) -> str | None:
+        """Erster vorhandener Ordner aus SCHNELLZUGRIFF[name] (läuft im Hintergrund)."""
+        pruefung = "; ".join(f"[ -d {shlex.quote(o)} ] && echo {shlex.quote(o)}"
+                             for o in SCHNELLZUGRIFF[name])
+        _, out = self.handy.shell(pruefung + "; true")
+        return out.splitlines()[0].strip() if out.strip() else None
+
+    def _kein_ordner(self, name: str) -> None:
+        self.melden(f"Fehler: Keinen Ordner für {name} gefunden. Gesucht in: " +
+                    ", ".join(SCHNELLZUGRIFF[name]) +
+                    (". Ist WhatsApp installiert und wurden schon Medien empfangen?"
+                     if name.startswith("WhatsApp") else "."))
+
+    def schnellzugriff(self, name: str) -> None:
+        def ablauf():
+            pfad = self._vorhandener_ordner(name)
+            if pfad:
+                self.datei_gehe(pfad)
+            else:
+                self._kein_ordner(name)
+        self._hg(ablauf)
+
+    def _ordner_holen_dialog(self, name: str) -> None:
+        ziel = filedialog.askdirectory(parent=self, title=f"Zielordner für {name}")
+        if not ziel:
+            return
+
+        def ablauf():
+            quelle = self._vorhandener_ordner(name)
+            if quelle:
+                self._holen([quelle], ziel)
+            else:
+                self._kein_ordner(name)
+        self._hg(ablauf)
 
     def _holen(self, quellen: list[str], ziel: str) -> None:
         for q in quellen:
