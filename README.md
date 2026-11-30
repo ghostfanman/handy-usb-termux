@@ -35,13 +35,15 @@ Bereits laufende Termux-Sitzungen bleiben unberührt, weil das Programm immer in
 
 - **Start:** die wichtigsten Aktionen auf einen Blick
 - **Bildschirm:** scrcpy in vielen Varianten (Handydisplay aus, nur ansehen, Vollbild, echte Tastatur, virtueller zweiter Bildschirm, Handykamera als Bild, Handy-Ton oder Mikrofon am PC), Screenshot, Bildschirmaufnahme mit Ton (`~/Videos/Handy-Aufnahmen`), Helligkeit, Bildschirm-Timeout, Dunkelmodus, automatisches Drehen
-- **Steuerung:** Home, Zurück, letzte Apps, Ein-/Aus, Lautstärke, Medientasten, Wischen, Benachrichtigungs- und Schnelleinstellungsleiste, Text eingeben (auch Umlaute über die Zwischenablage), Adresse öffnen, Nummer wählen
-- **Apps:** alle Apps durchsuchen, starten, beenden, App-Info, APK sichern, Daten löschen, deinstallieren, APKs installieren (auch Split-APKs)
+- **Steuerung:** Home, Zurück, letzte Apps, Ein-/Aus, Lautstärke, Medientasten, Wischen, Benachrichtigungs- und Schnelleinstellungsleiste, Text eingeben (auch Umlaute über die Zwischenablage), Adresse öffnen, Nummer wählen, auf Koordinaten tippen oder lange drücken, Entsperren per Wischen (ohne PIN)
+- **Apps:** alle Apps durchsuchen, mit Status (Nutzer- oder Systemapp, deaktiviert, ruht bis zur Nutzung), starten, beenden, App-Info, App-Details, APK sichern, Daten löschen, deinstallieren, APKs installieren (auch Split-APKs). Tiefer: Laufzeit-Berechtigungen einzeln erteilen und entziehen, Apps deaktivieren und aktivieren, vorinstallierte Apps für den Nutzer entfernen und wiederherstellen, Akku-Optimierung und Hintergrundbetrieb je App
 - **Dateien:** Dateibrowser für den Handyspeicher mit Kopieren in beide Richtungen, am PC öffnen (Doppelklick), neuer Ordner, umbenennen, löschen, Schnellzugriff auf Kamera, Screenshots, Downloads, WhatsApp-Medien
 - **Termux:** Befehle mit Verlauf (Pfeiltasten), Foto mit Rück- oder Frontkamera, 10 s Mikrofonaufnahme, Standort mit Karte, Zwischenablage, Toast, Benachrichtigungen, SMS lesen und senden, Anrufliste, Kontakte, WLAN-Infos, Sensoren, Lautstärken, Wakelock, Pakete aktualisieren
 - **System:** WLAN, mobile Daten, Bluetooth, Flugmodus, Nicht stören, Lautstärken, Systeminfo, Akku-Details, Prozesse, Netzwerk, Logcat speichern, kabellos verbinden (WLAN-ADB), Neustart, Ausschalten
+- **Erweitert:** Animationen, Schriftgröße, Berührungen und Zeigerposition anzeigen, Auflösung und Pixeldichte, Termux von der Akku-Optimierung ausnehmen, Tiefschlaf (Doze) testen, Wakelocks, Temperaturen, Akkustatistik, privates DNS, Datensparmodus, gespeicherte WLANs, PC-Ports am Handy freigeben (adb reverse), Einstellungs-Editor für alle system-, secure- und global-Werte, versteckte Einstellungsseiten, Aktivitäten starten, Broadcasts, größte Dateien, Arbeitsspeicher je App, Fehlerbericht, Demo-Modus der Statusleiste
+- **ADB-Shell:** beliebige Shell-Befehle mit Verlauf und Logcat live mit Textfilter und Wichtigkeitsstufe
 
-Riskante Aktionen (Löschen, Deinstallieren, Daten löschen, SMS senden, Neustart, Ausschalten) fragen vorher nach.
+Riskante Aktionen (Löschen, Deinstallieren, Deaktivieren, Entfernen für den Nutzer, Daten löschen, Einstellungen ändern, Auflösung, SMS senden, Neustart, Ausschalten) fragen vorher nach.
 
 ## Bedienung
 

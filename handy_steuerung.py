@@ -252,6 +252,86 @@ TIPPS = {
     "Portweiterleitung erneuern": "Richtet die Weiterleitung von Port 8022 für SSH neu ein.",
     "Handy neu starten": "Startet das Handy neu. Fragt vorher nach.",
     "Handy ausschalten": "Schaltet das Handy aus. Fragt vorher nach.",
+    # Steuerung, gezielt
+    "Auf Koordinate tippen ...": "Tippt an einer bestimmten Bildschirmposition (x y in Pixeln).",
+    "Lange drücken ...": "Drückt knapp eine Sekunde lang an einer Bildschirmposition.",
+    "Bildschirm entsperren (ohne PIN)": "Weckt das Handy und wischt nach oben. Hilft nur ohne "
+                                        "PIN, Muster oder Fingerabdruck.",
+    # Apps, tiefer
+    "App-Details": "Version, Installationsdatum, Ziel-Android, Quelle, App-Ops, Standby-Gruppe "
+                   "und Speicherverbrauch der App.",
+    "Berechtigungen ...": "Zeigt alle Laufzeit-Berechtigungen der App. Einzeln erteilen oder "
+                          "entziehen, Doppelklick schaltet um.",
+    "Deaktivieren": "Schaltet die App ab, ohne sie zu löschen. Sie verschwindet vom "
+                    "Startbildschirm, bis du sie aktivierst. Fragt vorher nach.",
+    "Aktivieren": "Schaltet eine deaktivierte App wieder ein.",
+    "Für Nutzer entfernen": "Entfernt die App für deinen Nutzer, auch vorinstallierte Apps "
+                            "(Debloat). Sie bleibt im System und lässt sich wiederherstellen.",
+    "Wiederherstellen ...": "Holt eine für den Nutzer entfernte App zurück. Braucht den "
+                            "Paketnamen.",
+    "Akku-Optimierung aus": "Nimmt die App von der Akku-Optimierung aus, damit Android sie im "
+                            "Hintergrund nicht anhält.",
+    "Akku-Optimierung an": "Lässt Android die App wieder normal akku-optimieren.",
+    "Hintergrund verbieten": "Die App darf nicht mehr im Hintergrund laufen. Spart Akku, "
+                             "kann aber Benachrichtigungen verzögern.",
+    "Hintergrund erlauben": "Hebt das Hintergrund-Verbot wieder auf.",
+    # Erweitert
+    "Animationen aus": "Schaltet alle Animationen ab. Das Handy wirkt deutlich schneller.",
+    "Animationen schnell": "Animationen laufen doppelt so schnell (0,5x).",
+    "Animationen normal": "Setzt die Animationen auf den Standard (1x).",
+    "Schriftgröße ...": "Stellt die Schriftgröße des Handys als Faktor ein (1.0 = normal).",
+    "Berührungen zeigen an": "Zeigt jede Berührung als Punkt. Gut für Bildschirmaufnahmen.",
+    "Berührungen zeigen aus": "Blendet die Berührungspunkte wieder aus.",
+    "Zeigerposition an": "Zeigt oben die genauen Koordinaten jeder Berührung (hilft bei "
+                         "„Auf Koordinate tippen“).",
+    "Zeigerposition aus": "Blendet die Koordinatenanzeige wieder aus.",
+    "Auflösung/Dichte ändern ...": "Ändert Auflösung und Pixeldichte. Kleinere Dichte zeigt "
+                                   "mehr Inhalt. Fragt vorher nach.",
+    "Auflösung/Dichte zurücksetzen": "Stellt Auflösung und Dichte auf die Werkswerte zurück.",
+    "Termux von Akku-Optimierung ausnehmen": "Verhindert, dass Android Termux und Termux:API "
+                                             "im Hintergrund anhält. Macht SSH zuverlässiger.",
+    "Ausnahmen anzeigen": "Listet alle Apps, die von der Akku-Optimierung ausgenommen sind.",
+    "Tiefschlaf (Doze) erzwingen": "Versetzt das Handy sofort in den Tiefschlaf, um zu testen, "
+                                   "wie Apps sich verhalten.",
+    "Tiefschlaf beenden": "Beendet den erzwungenen Tiefschlaf und die Akku-Simulation.",
+    "Wakelocks anzeigen": "Zeigt, welche Apps das Handy gerade wach halten.",
+    "Temperaturen": "Zeigt die Temperatursensoren und den Hitzestatus.",
+    "Akkustatistik zurücksetzen": "Löscht die Verbrauchsstatistik des Akkus. Fragt vorher nach.",
+    "Privates DNS setzen ...": "Setzt einen DNS-über-TLS-Anbieter für das ganze Handy.",
+    "Privates DNS automatisch": "Privates DNS auf automatisch (Standard).",
+    "Privates DNS aus": "Schaltet privates DNS ab.",
+    "Datensparmodus an": "Schränkt die Datennutzung von Apps im Hintergrund ein.",
+    "Datensparmodus aus": "Schaltet den Datensparmodus aus.",
+    "Gespeicherte WLANs": "Listet die gespeicherten WLAN-Netze.",
+    "PC-Port am Handy freigeben ...": "Macht einen Dienst vom PC (zum Beispiel einen "
+                                      "Testserver) am Handy unter localhost erreichbar.",
+    "Weiterleitungen anzeigen": "Zeigt alle Portweiterleitungen zwischen PC und Handy.",
+    "Einstellungs-Editor ...": "Alle versteckten Systemeinstellungen (system, secure, global) "
+                               "ansehen, durchsuchen und ändern.",
+    "Einstellungsseite öffnen ...": "Öffnet eine bestimmte Seite der Handy-Einstellungen "
+                                    "direkt, auch versteckte.",
+    "Aktivität starten ...": "Startet einen bestimmten Bildschirm einer App über seinen "
+                             "Komponentennamen.",
+    "Broadcast senden ...": "Sendet eine Systemnachricht (Intent-Broadcast). Für "
+                            "Fortgeschrittene.",
+    "Aktuelle App und Aktivität": "Zeigt, welche App und welcher Bildschirm gerade vorne ist.",
+    "Größte Dateien im Speicher": "Sucht die 40 größten Dateien und Ordner im Handyspeicher. "
+                                  "Kann etwas dauern.",
+    "Arbeitsspeicher je App": "Zeigt, wie viel Arbeitsspeicher jede App belegt.",
+    "Sensoren (System)": "Zeigt die Sensoren des Handys aus Sicht des Systems.",
+    "Fehlerbericht erstellen ...": "Erstellt einen vollständigen Android-Fehlerbericht als ZIP. "
+                                   "Dauert einige Minuten und enthält viele persönliche "
+                                   "Daten, also nur gezielt weitergeben.",
+    "Demo-Modus an": "Aufgeräumte Statusleiste (12:00 Uhr, voller Akku, keine Symbole) für "
+                     "Screenshots.",
+    "Demo-Modus aus": "Zeigt wieder die echte Statusleiste.",
+    # ADB-Shell
+    "Shell ausführen": "Führt den Befehl in der ADB-Shell des Handys aus (auch Eingabetaste).",
+    "Ausgabe leeren": "Leert das Ausgabefeld der Shell.",
+    "Logcat starten": "Zeigt die Systemmeldungen des Handys live an.",
+    "Logcat stoppen": "Hält die Live-Ausgabe an.",
+    "Logcat leeren": "Leert die Logcat-Anzeige.",
+    "Logcat sichern ...": "Speichert die angezeigten Logcat-Zeilen in einer Textdatei.",
 }
 
 
@@ -430,8 +510,8 @@ class Handy:
 
     def ls(self, pfad: str) -> list[dict]:
         """Listet einen Ordner auf dem Handy (toybox ls -la)."""
-        rc, out = self.shell(f"ls -la {shlex.quote(pfad.rstrip('/') + '/')}", timeout=20)
-        if rc != 0:
+        rc, out = self.shell(f"ls -laL {shlex.quote(pfad.rstrip('/') + '/')}", timeout=20)
+        if rc != 0 and not out.strip().startswith(("total", "d", "-")):
             raise RuntimeError(out or "Ordner nicht lesbar")
         eintraege = []
         for zeile in out.splitlines():
@@ -564,6 +644,11 @@ class App(tk.Tk):
         self.var_akku = tk.StringVar(value="-")
         self.var_ssh = tk.StringVar(value="-")
         self.var_anlassen = tk.BooleanVar(value=True)
+        self.anlassen = True          # Kopie für Hintergrund-Threads
+        self.logcat_proz: subprocess.Popen | None = None
+        self.logfilter = ""
+        self.shell_verlauf: list[str] = []
+        self.shell_pos = 0
 
         self._design()
         self._oberflaeche()
@@ -729,7 +814,9 @@ class App(tk.Tk):
                               ("Apps", self._reiter_apps),
                               ("Dateien", self._reiter_dateien),
                               ("Termux", self._reiter_termux),
-                              ("System", self._reiter_system)]:
+                              ("System", self._reiter_system),
+                              ("Erweitert", self._reiter_erweitert),
+                              ("ADB-Shell", self._reiter_shell)]:
             seite = ttk.Frame(self.reiter, padding=10)
             self.reiter.add(seite, text=titel)
             aufbau(seite)
@@ -919,6 +1006,9 @@ class App(tk.Tk):
             ("Einstellungen", lambda: self._adb_aktion(
                 "am start -a android.settings.SETTINGS")),
             ("Termux", lambda: self._hg(self.handy.termux_starten)),
+            ("Auf Koordinate tippen ...", lambda: self.koordinate(lang=False)),
+            ("Lange drücken ...", lambda: self.koordinate(lang=True)),
+            ("Bildschirm entsperren (ohne PIN)", self.entsperren),
         ], spalten=3, zeile=1, spalte=0, breite=3)
 
     # ---------- Reiter: Apps ----------
@@ -945,9 +1035,14 @@ class App(tk.Tk):
         rahmen.grid(row=1, column=0, sticky="nsew")
         rahmen.columnconfigure(0, weight=1)
         rahmen.rowconfigure(0, weight=1)
-        self.app_liste = ttk.Treeview(rahmen, columns=("paket",), show="headings",
-                                      height=10, selectmode="browse")
+        self.app_liste = ttk.Treeview(rahmen, columns=("paket", "status"),
+                                      show="headings", height=10, selectmode="browse")
         self.app_liste.heading("paket", text="Paketname")
+        self.app_liste.heading("status", text="Status")
+        self.app_liste.column("paket", width=420)
+        self.app_liste.column("status", width=150)
+        self.app_liste.tag_configure("aus", foreground=FARBE["warn"])
+        self.app_status: dict[str, str] = {}
         self.app_liste.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(rahmen, orient="vertical", command=self.app_liste.yview)
         sb.grid(row=0, column=1, sticky="ns")
@@ -958,6 +1053,8 @@ class App(tk.Tk):
             ("Starten", lambda: self._app_aktion("starten")),
             ("Beenden", lambda: self._app_aktion("beenden")),
             ("App-Info am Handy", lambda: self._app_aktion("info")),
+            ("Berechtigungen ...", lambda: self._app_aktion("rechte")),
+            ("App-Details", lambda: self._app_aktion("details")),
             ("-", None),
             ("Paketname kopieren", lambda: self._baum_kopieren(self.app_liste)),
         ]))
@@ -967,17 +1064,36 @@ class App(tk.Tk):
 
         knoepfe = ttk.Frame(s)
         knoepfe.grid(row=1, column=1, sticky="ns", padx=(8, 0))
-        for text, aktion, stil in [
-            ("Starten", "starten", "TButton"), ("Beenden", "beenden", "TButton"),
-            ("App-Info am Handy", "info", "TButton"), ("APK sichern", "sichern", "TButton"),
-            ("Cache/Daten löschen", "leeren", "Gefahr.TButton"),
-            ("Deinstallieren", "deinstallieren", "Gefahr.TButton"),
-        ]:
-            ttk.Button(knoepfe, text=text, style=stil,
-                       command=lambda a=aktion: self._app_aktion(a)).pack(fill="x", pady=2)
-        ttk.Separator(knoepfe).pack(fill="x", pady=8)
+        spalten = [
+            ("Grundlegend", [
+                ("Starten", "starten", "TButton"), ("Beenden", "beenden", "TButton"),
+                ("App-Info am Handy", "info", "TButton"),
+                ("App-Details", "details", "TButton"),
+                ("APK sichern", "sichern", "TButton"),
+                ("Cache/Daten löschen", "leeren", "Gefahr.TButton"),
+                ("Deinstallieren", "deinstallieren", "Gefahr.TButton"),
+            ]),
+            ("Tiefer", [
+                ("Berechtigungen ...", "rechte", "TButton"),
+                ("Deaktivieren", "deaktivieren", "Gefahr.TButton"),
+                ("Aktivieren", "aktivieren", "TButton"),
+                ("Für Nutzer entfernen", "entfernen", "Gefahr.TButton"),
+                ("Wiederherstellen ...", "wiederherstellen", "TButton"),
+                ("Akku-Optimierung aus", "akku_aus", "TButton"),
+                ("Akku-Optimierung an", "akku_an", "TButton"),
+                ("Hintergrund verbieten", "hg_aus", "TButton"),
+                ("Hintergrund erlauben", "hg_an", "TButton"),
+            ]),
+        ]
+        for spalte, (titel, eintraege) in enumerate(spalten):
+            rahmen_k = ttk.LabelFrame(knoepfe, text=titel, padding=6)
+            rahmen_k.grid(row=0, column=spalte, sticky="nsew", padx=(0, 6))
+            for text, aktion, stil in eintraege:
+                ttk.Button(rahmen_k, text=text, style=stil,
+                           command=lambda a=aktion: self._app_aktion(a)).pack(fill="x", pady=1)
         ttk.Button(knoepfe, text="APK installieren ...",
-                   command=self.apk_installieren).pack(fill="x", pady=2)
+                   command=self.apk_installieren).grid(row=1, column=0, columnspan=2,
+                                                       sticky="ew", pady=(8, 0))
 
     # ---------- Reiter: Dateien ----------
     def _reiter_dateien(self, s) -> None:
@@ -1225,6 +1341,13 @@ class App(tk.Tk):
                         self.var_hell.set(hell)
                     if timeout:
                         self.var_timeout.set(timeout)
+                elif art == "aufruf":
+                    wert()
+                elif art == "shell":
+                    self.shell_ausgabe.insert("end", wert + "\n")
+                    self.shell_ausgabe.see("end")
+                elif art == "logcat":
+                    self._logcat_anfuegen(wert)
                 elif art == "aufnahme_knopf":
                     self.knopf_aufnahme.configure(text=wert)
         except queue.Empty:
@@ -1251,6 +1374,13 @@ class App(tk.Tk):
             except Exception as fehler:  # Fehler ins Protokoll statt Absturz
                 self.melden(f"Fehler: {fehler}")
         threading.Thread(target=laeufer, daemon=True).start()
+
+    def _groesse(self, breite: int, hoehe: int) -> str:
+        """Fenstergröße passend zur Bildschirmskalierung (96 dpi = Faktor 1)."""
+        f = max(1.0, self.winfo_fpixels("1i") / 96)
+        b = min(int(breite * f), int(self.winfo_screenwidth() * 0.9))
+        h = min(int(hoehe * f), int(self.winfo_screenheight() * 0.9))
+        return f"{b}x{h}"
 
     def _dialog(self, titel: str) -> tk.Toplevel:
         fenster = tk.Toplevel(self, bg=FARBE["bg"])
@@ -1294,7 +1424,7 @@ class App(tk.Tk):
 
     def _ergebnisfenster(self, titel: str, text: str) -> None:
         fenster = self._dialog(titel)
-        fenster.geometry("900x600")
+        fenster.geometry(self._groesse(900, 600))
         rahmen = ttk.Frame(fenster, padding=10)
         rahmen.pack(fill="both", expand=True)
         feld = self._textfeld(rahmen, hoehe=25)
@@ -1333,16 +1463,17 @@ class App(tk.Tk):
     # ======================================================================
     def _status_schleife(self) -> None:
         letzter = None
+        letzte_serial = None
         while True:
             try:
                 z = self.handy.zustand()
                 if z == "device":
-                    if letzter != "device":
+                    if letzter != "device" or self.handy.serial != letzte_serial:
                         self.melden(f"Handy erkannt ({self.handy.serial}).", "gut")
-                        if self.handy.ist_usb():
-                            self.handy.port_weiterleiten()
-                            if self.var_anlassen.get():
-                                self.handy.bildschirm_anlassen(True)
+                        self.handy.port_weiterleiten()
+                        if self.handy.ist_usb() and self.anlassen:
+                            self.handy.bildschirm_anlassen(True)
+                    letzte_serial = self.handy.serial
                     geraet = self.handy.modell()
                     if not self.handy.ist_usb():
                         geraet += "  [WLAN]"
@@ -1405,7 +1536,7 @@ class App(tk.Tk):
                             "Bitte das Handy entsperren ..."):
             self.melden("Fehler: Handy blieb gesperrt. Abgebrochen.")
             return
-        if self.var_anlassen.get() and h.ist_usb():
+        if self.anlassen and h.ist_usb():
             h.bildschirm_anlassen(True)
 
         rc, out = h.port_weiterleiten()
@@ -1418,6 +1549,10 @@ class App(tk.Tk):
             self._fertig()
             return
 
+        if "package:" not in h.shell(f"pm path {TERMUX_PAKET}")[1]:
+            self.melden("Fehler: Termux ist nicht installiert. Bitte Termux und Termux:API "
+                        "aus derselben Quelle installieren (zum Beispiel F-Droid).")
+            return
         self.melden("Starte Termux ...")
         h.termux_starten()
         if self._warten(h.ssh_ok, 8, "Warte auf sshd (Autostart) ..."):
@@ -1455,7 +1590,7 @@ class App(tk.Tk):
         self.melden("SSH zu Termux steht. Alle Funktionen sind bereit.", "gut")
 
     def _anlassen_umschalten(self) -> None:
-        an = self.var_anlassen.get()
+        an = self.anlassen = self.var_anlassen.get()
         self._hg(lambda: self.handy.bildschirm_anlassen(an),
                  "Bildschirm bleibt bei USB an." if an
                  else "Bildschirm geht wieder normal aus.")
@@ -1463,17 +1598,20 @@ class App(tk.Tk):
     # ======================================================================
     # Allgemeine Aktionen
     # ======================================================================
-    def _adb_aktion(self, befehl: str, ok_text: str | None = None) -> None:
+    def _adb_aktion(self, befehl: str, ok_text: str | None = None,
+                    timeout: float = 30) -> None:
         def ablauf():
-            rc, out = self.handy.shell(befehl)
-            if rc != 0 or (out and "rror" in out):
+            rc, out = self.handy.shell(befehl, timeout=timeout)
+            if rc != 0 or re.search(r"Error|Exception|Unknown command|not found|"
+                                    r"Permission denial", out or ""):
                 self.melden(f"Fehler: {out or 'Code ' + str(rc)}")
             elif ok_text:
                 self.melden(ok_text, "gut")
         self._hg(ablauf)
 
-    def _adb_anzeigen(self, titel: str, befehl: str) -> None:
-        self._hg(lambda: self.zeigen(titel, self.handy.shell(befehl, timeout=60)[1]))
+    def _adb_anzeigen(self, titel: str, befehl: str, timeout: float = 60) -> None:
+        self.melden(f"Lese {titel} ...")
+        self._hg(lambda: self.zeigen(titel, self.handy.shell(befehl, timeout=timeout)[1]))
 
     def _ssh_noetig(self) -> bool:
         if self.handy.ssh_ok():
@@ -1497,7 +1635,7 @@ class App(tk.Tk):
 
     def _api(self, befehl: str, timeout: float = 90) -> None:
         """termux-api-Befehl ausführen, Ergebnis in die Termux-Ausgabe schreiben."""
-        self.reiter.select(5)
+        self._zeige_reiter("Termux")
 
         def ablauf():
             if not self._ssh_noetig():
@@ -1574,7 +1712,7 @@ class App(tk.Tk):
         self._hg(ablauf)
 
     def zwischenablage_lesen(self) -> None:
-        self.reiter.select(5)
+        self._zeige_reiter("Termux")
 
         def ablauf():
             if not self._ssh_noetig():
@@ -1660,7 +1798,7 @@ class App(tk.Tk):
             return
 
         def ablauf():
-            if text.isascii() and "\n" not in text:
+            if text.isascii() and "\n" not in text and "%" not in text:
                 self.handy.tippen(text, enter=False)
                 self.melden("Text eingegeben.", "gut")
                 return
@@ -1708,11 +1846,12 @@ class App(tk.Tk):
             self.melden("Fehler: Kein Handy verbunden.")
             return None
         argumente = [programm, "-s", self.handy.serial, "--stay-awake"] + (extra or [])
-        if any(a.startswith(("--no-video", "--video-source=camera", "--new-display"))
-               for a in argumente):
+        if any(a.startswith(("--no-video", "--no-control", "--video-source=camera",
+                             "--new-display")) for a in argumente):
+            # scrcpy kann ohne Steuerung den Bildschirm nicht wach halten
             argumente.remove("--stay-awake")
         umgebung = dict(os.environ, ADB=self.handy.adb)
-        log = Path(tempfile.gettempdir()) / "handy-steuerung-scrcpy.log"
+        log = Path(tempfile.gettempdir()) / f"handy-steuerung-scrcpy-{time.time_ns()}.log"
         prozess = subprocess.Popen(argumente, env=umgebung, stdout=open(log, "w"),
                                    stderr=subprocess.STDOUT, start_new_session=True)
         self.melden("scrcpy gestartet " + (" ".join(extra) if extra else "") +
@@ -1725,6 +1864,9 @@ class App(tk.Tk):
                           if "ERROR" in z and "VAAPI" not in z and "VA-API" not in z]
                 self.melden("Fehler bei scrcpy: " + (fehler[-1] if fehler else
                                                       f"Code {prozess.returncode}"))
+                if prozess is self.aufnahme:
+                    self.aufnahme = None
+                    self.meldungen.put(("aufnahme_knopf", "Bildschirmaufnahme starten"))
         threading.Thread(target=pruefen, daemon=True).start()
         return prozess
 
@@ -1995,12 +2137,41 @@ class App(tk.Tk):
     def apps_laden(self) -> None:
         system = self.var_systemapps.get()
 
+        def liste(optionen: str) -> set[str]:
+            # --user 0: sonst Fehler beim Sicheren Ordner (eigener Nutzer ohne Zugriff)
+            _, out = self.handy.shell(f"pm list packages --user 0 {optionen}", timeout=30)
+            return {z.split(":", 1)[1].strip() for z in out.splitlines()
+                    if z.startswith("package:")}
+
+        def zustaende() -> dict[str, str]:
+            """enabled-Wert je Paket für Nutzer 0 (2/3 = aus, 4 = ruht bis zur Nutzung)."""
+            _, out = self.handy.shell("dumpsys package packages | grep -E "
+                                      "'^  Package \\[|^    User 0:'", timeout=60)
+            werte, paket = {}, None
+            for z in out.splitlines():
+                m = re.match(r"\s*Package \[([^\]]+)\]", z)
+                if m:
+                    paket = m.group(1)
+                elif paket and "User 0:" in z:
+                    e = re.search(r"enabled=(\d)", z)
+                    werte[paket] = e.group(1) if e else "0"
+            return werte
+
         def ablauf():
-            _, out = self.handy.shell("pm list packages" + ("" if system else " -3"),
-                                      timeout=30)
-            pakete = sorted(z.split(":", 1)[1].strip() for z in out.splitlines()
-                            if z.startswith("package:"))
-            self.meldungen.put(("apps", pakete))
+            pakete = liste("" if system else "-3")
+            sys_apps = liste("-s") if system else set()
+            enabled = zustaende()
+            status = {}
+            for p in pakete:
+                teile = ["System" if p in sys_apps else "Nutzer"]
+                e = enabled.get(p, "0")
+                if e in ("2", "3"):
+                    teile.append("deaktiviert")
+                elif e == "4":
+                    teile.append("ruht bis zur Nutzung")
+                status[p] = ", ".join(teile)
+            self.app_status = status
+            self.meldungen.put(("apps", sorted(pakete)))
         self._hg(ablauf)
 
     def _apps_filtern(self) -> None:
@@ -2008,10 +2179,15 @@ class App(tk.Tk):
         self.app_liste.delete(*self.app_liste.get_children())
         treffer = [p for p in self.alle_apps if suche in p.lower()]
         for p in treffer:
-            self.app_liste.insert("", "end", iid=p, values=(p,))
+            status = self.app_status.get(p, "")
+            self.app_liste.insert("", "end", iid=p, values=(p, status),
+                                  tags=("aus",) if "deaktiviert" in status else ())
         self.lbl_apps.configure(text=f"{len(treffer)} von {len(self.alle_apps)} Apps")
 
     def _app_aktion(self, aktion: str) -> None:
+        if aktion == "wiederherstellen":
+            self.app_wiederherstellen()
+            return
         auswahl = self.app_liste.selection()
         if not auswahl:
             self.melden("Bitte zuerst eine App auswählen.")
@@ -2033,6 +2209,39 @@ class App(tk.Tk):
             if self._ja(f"Alle Daten von {p} löschen?\n\nDie App ist danach wie "
                         "frisch installiert, Anmeldungen und Einstellungen sind weg."):
                 self._adb_aktion(f"pm clear {q}", f"Daten von {p} gelöscht.")
+        elif aktion == "details":
+            self._adb_anzeigen(f"Details {p}", (
+                f"dumpsys package {q} | grep -E 'versionName|versionCode|firstInstallTime|"
+                f"lastUpdateTime|installerPackageName|targetSdk|minSdk|dataDir|codePath' "
+                f"| sort -u; echo; echo 'App-Ops:'; appops get {q}; echo; "
+                f"echo 'Standby-Gruppe:'; am get-standby-bucket {q}; echo; "
+                f"dumpsys meminfo {q} | grep -E 'TOTAL|Java Heap|Native Heap' | head -5"))
+        elif aktion == "rechte":
+            self._hg(lambda: self._rechte_dialog_laden(p))
+        elif aktion == "deaktivieren":
+            if self._ja(f"{p} deaktivieren?\n\nDie App verschwindet vom Startbildschirm "
+                        "und läuft nicht mehr, bis du sie wieder aktivierst."):
+                self._app_befehl(f"pm disable-user --user 0 {q}", f"{p} deaktiviert.")
+        elif aktion == "aktivieren":
+            self._app_befehl(f"pm enable {q}", f"{p} aktiviert.")
+        elif aktion == "entfernen":
+            if self._ja(f"{p} für deinen Nutzer entfernen?\n\nDas geht auch bei "
+                        "vorinstallierten Apps. Die App bleibt im System und lässt sich mit "
+                        "„Wiederherstellen“ zurückholen. Entfernte Systemapps können "
+                        "Funktionen des Handys stören."):
+                self._app_befehl(f"pm uninstall -k --user 0 {q}", f"{p} entfernt.")
+        elif aktion == "akku_aus":
+            self._adb_aktion(f"dumpsys deviceidle whitelist +{q}",
+                             f"{p} ist von der Akku-Optimierung ausgenommen.")
+        elif aktion == "akku_an":
+            self._adb_aktion(f"dumpsys deviceidle whitelist -{q}",
+                             f"{p} wird wieder akku-optimiert.")
+        elif aktion == "hg_aus":
+            self._adb_aktion(f"cmd appops set {q} RUN_ANY_IN_BACKGROUND ignore",
+                             f"{p} darf nicht mehr im Hintergrund laufen.")
+        elif aktion == "hg_an":
+            self._adb_aktion(f"cmd appops set {q} RUN_ANY_IN_BACKGROUND allow",
+                             f"{p} darf wieder im Hintergrund laufen.")
         elif aktion == "deinstallieren":
             if self._ja(f"{p} wirklich deinstallieren?"):
                 def ablauf():
@@ -2273,6 +2482,675 @@ class App(tk.Tk):
         self._hg(ablauf)
 
     # ======================================================================
+
+    # ======================================================================
+    # Reiter: Erweitert
+    # ======================================================================
+    def _reiter_erweitert(self, s) -> None:
+        for c in range(3):
+            s.columnconfigure(c, weight=1, uniform="ew")
+        a = lambda befehl, ok: (lambda: self._adb_aktion(befehl, ok))
+        self._knopfgruppe(s, "Anzeige (Entwickler)", [
+            ("Animationen aus", lambda: self._animationen(0)),
+            ("Animationen schnell", lambda: self._animationen(0.5)),
+            ("Animationen normal", lambda: self._animationen(1)),
+            ("Schriftgröße ...", self.schriftgroesse),
+            ("Berührungen zeigen an", a("settings put system show_touches 1",
+                                        "Berührungen werden angezeigt.")),
+            ("Berührungen zeigen aus", a("settings put system show_touches 0",
+                                         "Berührungen ausgeblendet.")),
+            ("Zeigerposition an", a("settings put system pointer_location 1",
+                                    "Zeigerposition an.")),
+            ("Zeigerposition aus", a("settings put system pointer_location 0",
+                                     "Zeigerposition aus.")),
+            ("Auflösung/Dichte ändern ...", self.aufloesung_aendern),
+            ("Auflösung/Dichte zurücksetzen", a("wm size reset; wm density reset",
+                                                "Auflösung und Dichte zurückgesetzt.")),
+        ], spalten=2, zeile=0, spalte=0)
+        self._knopfgruppe(s, "Energie", [
+            ("Termux von Akku-Optimierung ausnehmen", a(
+                f"dumpsys deviceidle whitelist +{TERMUX_PAKET}; "
+                f"dumpsys deviceidle whitelist +{TERMUX_API}",
+                "Termux und Termux:API sind von der Akku-Optimierung ausgenommen.")),
+            ("Ausnahmen anzeigen", lambda: self._adb_anzeigen(
+                "Akku-Optimierung", "dumpsys deviceidle whitelist")),
+            ("Tiefschlaf (Doze) erzwingen", a(
+                "dumpsys battery unplug; dumpsys deviceidle force-idle",
+                "Tiefschlaf erzwungen. Mit „Tiefschlaf beenden“ zurück.")),
+            ("Tiefschlaf beenden", a("dumpsys deviceidle unforce; dumpsys battery reset",
+                                     "Tiefschlaf beendet.")),
+            ("Wakelocks anzeigen", lambda: self._adb_anzeigen(
+                "Wakelocks", "dumpsys power | grep -iE 'wake_lock|PARTIAL_WAKE'")),
+            ("Temperaturen", lambda: self._adb_anzeigen(
+                "Temperaturen", "dumpsys thermalservice | head -60")),
+            ("Akkustatistik zurücksetzen", self.akkustatistik_reset, "Gefahr.TButton"),
+        ], zeile=0, spalte=1)
+        self._knopfgruppe(s, "Netzwerk", [
+            ("Privates DNS setzen ...", self.privates_dns),
+            ("Privates DNS automatisch", a("settings put global private_dns_mode opportunistic",
+                                           "Privates DNS: automatisch.")),
+            ("Privates DNS aus", a("settings put global private_dns_mode off",
+                                   "Privates DNS aus.")),
+            ("Datensparmodus an", a("cmd netpolicy set restrict-background true",
+                                    "Datensparmodus an.")),
+            ("Datensparmodus aus", a("cmd netpolicy set restrict-background false",
+                                     "Datensparmodus aus.")),
+            ("Gespeicherte WLANs", lambda: self._adb_anzeigen(
+                "Gespeicherte WLANs", "cmd wifi list-networks")),
+            ("PC-Port am Handy freigeben ...", self.port_reverse),
+            ("Weiterleitungen anzeigen", self.weiterleitungen_anzeigen),
+        ], zeile=0, spalte=2)
+        self._knopfgruppe(s, "Einstellungen und Aktivitäten", [
+            ("Einstellungs-Editor ...", self.einstellungs_editor),
+            ("Einstellungsseite öffnen ...", self.einstellungsseite),
+            ("Aktivität starten ...", self.aktivitaet_starten),
+            ("Broadcast senden ...", self.broadcast_senden),
+            ("Aktuelle App und Aktivität", lambda: self._adb_anzeigen(
+                "Vordergrund", "dumpsys activity activities | grep -E "
+                "'topResumedActivity|mResumedActivity|mFocusedApp' | head -5")),
+        ], zeile=1, spalte=0)
+        self._knopfgruppe(s, "Diagnose", [
+            ("Größte Dateien im Speicher", lambda: self._adb_anzeigen(
+                "Größte Dateien (KB)", "du -a /sdcard/ 2>/dev/null | sort -rn | head -40",
+                timeout=300)),
+            ("Arbeitsspeicher je App", lambda: self._adb_anzeigen(
+                "Arbeitsspeicher", "dumpsys meminfo | sed -n "
+                "'/Total PSS by process/,/Total PSS by OOM/p' | head -50", timeout=120)),
+            ("Sensoren (System)", lambda: self._adb_anzeigen(
+                "Sensoren", "dumpsys sensorservice | head -80")),
+            ("Fehlerbericht erstellen ...", self.fehlerbericht),
+        ], zeile=1, spalte=1)
+        self._knopfgruppe(s, "Statusleiste", [
+            ("Demo-Modus an", self.demo_an),
+            ("Demo-Modus aus", lambda: self._adb_aktion(
+                "am broadcast -a com.android.systemui.demo -e command exit",
+                "Demo-Modus aus.")),
+        ], zeile=1, spalte=2)
+
+    # ---------- Reiter: ADB-Shell ----------
+    def _reiter_shell(self, s) -> None:
+        s.columnconfigure(0, weight=1)
+        s.rowconfigure(2, weight=1)
+        s.rowconfigure(4, weight=1)
+        zeile = ttk.Frame(s)
+        zeile.grid(row=0, column=0, sticky="ew")
+        ttk.Label(zeile, text="Befehl").pack(side="left")
+        self.var_shell = tk.StringVar()
+        feld = ttk.Entry(zeile, textvariable=self.var_shell)
+        feld.pack(side="left", fill="x", expand=True, padx=6)
+        feld.bind("<Return>", lambda _e: self.shell_ausfuehren())
+        feld.bind("<Up>", lambda _e: self._shell_verlauf(-1))
+        feld.bind("<Down>", lambda _e: self._shell_verlauf(1))
+        feld._tipp = ("Befehl für die ADB-Shell des Handys, zum Beispiel „pm list users“ "
+                      "oder „dumpsys battery“. Pfeil hoch und runter blättern im Verlauf.")
+        ttk.Button(zeile, text="Shell ausführen", style="Akzent.TButton",
+                   command=self.shell_ausfuehren).pack(side="left")
+        ttk.Button(zeile, text="Ausgabe leeren",
+                   command=lambda: self.shell_ausgabe.delete("1.0", "end")).pack(
+            side="left", padx=(6, 0))
+        ttk.Label(s, text="Läuft direkt als ADB-Shell-Nutzer: mehr Rechte als Termux, aber "
+                          "kein Root.", style="Leise.TLabel").grid(row=1, column=0,
+                                                                   sticky="w", pady=4)
+        self.shell_ausgabe = self._textfeld(s, hoehe=9)
+        self.shell_ausgabe.grid(row=2, column=0, sticky="nsew")
+        self.shell_ausgabe._tipp = "Ausgabe der Shell-Befehle. Markieren und Strg+C kopiert."
+
+        leiste = ttk.Frame(s)
+        leiste.grid(row=3, column=0, sticky="ew", pady=(10, 4))
+        ttk.Label(leiste, text="Logcat live", style="Titel.TLabel").pack(side="left")
+        ttk.Label(leiste, text="Filter").pack(side="left", padx=(16, 4))
+        self.var_logfilter = tk.StringVar()
+        self.var_logfilter.trace_add(
+            "write", lambda *_: setattr(self, "logfilter",
+                                        self.var_logfilter.get().strip().lower()))
+        filter_feld = ttk.Entry(leiste, textvariable=self.var_logfilter, width=24)
+        filter_feld.pack(side="left")
+        filter_feld._tipp = ("Nur Zeilen zeigen, die diesen Text enthalten (zum Beispiel "
+                             "einen Paketnamen). Wirkt sofort auch bei laufender Ausgabe.")
+        ttk.Label(leiste, text="Stufe").pack(side="left", padx=(12, 4))
+        self.var_logstufe = tk.StringVar(value="Alle")
+        stufe = ttk.Combobox(leiste, textvariable=self.var_logstufe, state="readonly",
+                             width=9, values=["Alle", "Info", "Warnung", "Fehler"])
+        stufe.pack(side="left")
+        stufe._tipp = "Mindest-Wichtigkeit der Meldungen. Gilt ab dem nächsten Start."
+        self.knopf_logcat = ttk.Button(leiste, text="Logcat starten",
+                                       command=self.logcat_umschalten)
+        self.knopf_logcat.pack(side="left", padx=(12, 0))
+        ttk.Button(leiste, text="Logcat leeren",
+                   command=lambda: self.logcat_ausgabe.delete("1.0", "end")).pack(
+            side="left", padx=6)
+        ttk.Button(leiste, text="Logcat sichern ...",
+                   command=self.logcat_sichern).pack(side="left")
+        self.logcat_ausgabe = self._textfeld(s, hoehe=9)
+        self.logcat_ausgabe.configure(wrap="none")
+        self.logcat_ausgabe.grid(row=4, column=0, sticky="nsew")
+        self.logcat_ausgabe.tag_configure("E", foreground=FARBE["fehler"])
+        self.logcat_ausgabe.tag_configure("W", foreground=FARBE["warn"])
+        self.logcat_ausgabe._tipp = "Laufende Systemmeldungen des Handys (höchstens 5000 Zeilen)."
+
+    def _zeige_reiter(self, name: str) -> None:
+        """Wechselt thread-sicher zum Reiter mit diesem Namen."""
+        def wechseln():
+            for tab in self.reiter.tabs():
+                if self.reiter.tab(tab, "text") == name:
+                    self.reiter.select(tab)
+        self.meldungen.put(("aufruf", wechseln))
+
+    # ---------- ADB-Shell ----------
+    def shell_ausfuehren(self) -> None:
+        befehl = self.var_shell.get().strip()
+        if not befehl:
+            return
+        if not self.shell_verlauf or self.shell_verlauf[-1] != befehl:
+            self.shell_verlauf.append(befehl)
+        self.shell_pos = len(self.shell_verlauf)
+        self.var_shell.set("")
+
+        def ablauf():
+            self.meldungen.put(("shell", f"$ {befehl}"))
+            rc, out = self.handy.shell(befehl, timeout=300)
+            self.meldungen.put(("shell", (out or "(keine Ausgabe)") +
+                                ("" if rc == 0 else f"\n[Code {rc}]")))
+        self._hg(ablauf)
+
+    def _shell_verlauf(self, schritt: int) -> str:
+        if self.shell_verlauf:
+            self.shell_pos = max(0, min(len(self.shell_verlauf), self.shell_pos + schritt))
+            self.var_shell.set(self.shell_verlauf[self.shell_pos]
+                               if self.shell_pos < len(self.shell_verlauf) else "")
+        return "break"
+
+    def logcat_umschalten(self) -> None:
+        if self.logcat_proz and self.logcat_proz.poll() is None:
+            self.logcat_proz.terminate()
+            self.logcat_proz = None
+            self.knopf_logcat.configure(text="Logcat starten")
+            self.melden("Logcat gestoppt.")
+            return
+        if not self.handy.serial:
+            self.melden("Fehler: Kein Handy verbunden.")
+            return
+        stufe = {"Alle": "V", "Info": "I", "Warnung": "W", "Fehler": "E"}[
+            self.var_logstufe.get()]
+        proz = subprocess.Popen(self.handy.adb_args() + ["logcat", "-v", "time", "-T", "300",
+                                                         f"*:{stufe}"],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                text=True, errors="replace", bufsize=1)
+        self.logcat_proz = proz
+        self.knopf_logcat.configure(text="Logcat stoppen")
+        self.melden("Logcat läuft.")
+
+        def lesen():
+            puffer, letzte = [], time.time()
+            for zeile in proz.stdout:
+                if self.logfilter and self.logfilter not in zeile.lower():
+                    continue
+                puffer.append(zeile)
+                if time.time() - letzte > 0.3 or len(puffer) > 300:
+                    self.meldungen.put(("logcat", puffer))
+                    puffer, letzte = [], time.time()
+            if puffer:
+                self.meldungen.put(("logcat", puffer))
+        threading.Thread(target=lesen, daemon=True).start()
+
+    def _logcat_anfuegen(self, zeilen: list[str]) -> None:
+        feld = self.logcat_ausgabe
+        unten = feld.yview()[1] > 0.98
+        for z in zeilen:
+            # Format "-v time": "11-30 20:01:02.123 E/Tag( 123): Text"
+            teile = z.split(None, 3)
+            stufe = teile[2][0] if len(teile) > 2 and teile[2][:1] in "EW" else ""
+            feld.insert("end", z, stufe)
+        anzahl = int(feld.index("end-1c").split(".")[0])
+        if anzahl > 5000:
+            feld.delete("1.0", f"{anzahl - 5000}.0")
+        if unten:
+            feld.see("end")
+
+    def logcat_sichern(self) -> None:
+        ziel = filedialog.asksaveasfilename(parent=self, defaultextension=".txt",
+                                            initialfile=f"logcat_{zeitstempel()}.txt")
+        if ziel:
+            Path(ziel).write_text(self.logcat_ausgabe.get("1.0", "end"), encoding="utf-8")
+            self.melden(f"Logcat gespeichert: {ziel}", "gut")
+
+    # ---------- Steuerung: gezielt ----------
+    def koordinate(self, lang: bool) -> None:
+        b, h = self.handy.bildschirm_groesse() if self.handy.serial else (1080, 2340)
+        eingabe = self._text_abfragen(
+            "Lange drücken" if lang else "Tippen",
+            f"Position als „x y“ in Pixeln (Bildschirm {b}x{h}).\n"
+            "Tipp: Im Reiter Erweitert „Zeigerposition an“ zeigt die Koordinaten am Handy.",
+            f"{b // 2} {h // 2}", mehrzeilig=False)
+        if not eingabe:
+            return
+        try:
+            x, y = (int(float(v)) for v in eingabe.replace(",", " ").split()[:2])
+        except ValueError:
+            self.melden("Fehler: Bitte zwei Zahlen eingeben, zum Beispiel „540 1200“.")
+            return
+        befehl = (f"input swipe {x} {y} {x} {y} 900" if lang else f"input tap {x} {y}")
+        self._adb_aktion(befehl, f"{'Lange gedrückt' if lang else 'Getippt'} bei {x}, {y}.")
+
+    def entsperren(self) -> None:
+        def ablauf():
+            self.handy.wecken()
+            time.sleep(0.5)
+            self.handy.wischen("hoch")
+            time.sleep(1)
+            if self.handy.gesperrt():
+                self.melden("Das Handy ist mit PIN, Muster oder Fingerabdruck gesichert. "
+                            "Bitte am Handy entsperren.", "fehler")
+            else:
+                self.melden("Entsperrt.", "gut")
+        self._hg(ablauf)
+
+    # ---------- Apps: tiefer ----------
+    def _app_befehl(self, befehl: str, ok_text: str) -> None:
+        def ablauf():
+            rc, out = self.handy.shell(befehl, timeout=60)
+            if rc == 0 and not re.search(r"Error|Exception|Failure", out):
+                self.melden(ok_text + (f" ({out})" if out else ""), "gut")
+                self.apps_laden()
+            else:
+                self.melden(f"Fehler: {out or rc}")
+        self._hg(ablauf)
+
+    def app_wiederherstellen(self) -> None:
+        auswahl = self.app_liste.selection()
+        paket = self._text_abfragen(
+            "App wiederherstellen", "Paketname der für den Nutzer entfernten App:",
+            auswahl[0] if auswahl else "", mehrzeilig=False)
+        if paket:
+            self._app_befehl(f"cmd package install-existing {shlex.quote(paket)}",
+                             f"{paket} wiederhergestellt.")
+
+    def _rechte_lesen(self, paket: str) -> list[tuple[str, bool]]:
+        """Liest die Laufzeit-Berechtigungen einer App für Nutzer 0."""
+        _, out = self.handy.shell(f"dumpsys package {shlex.quote(paket)}", timeout=30)
+        rechte, im_nutzer, im_block = [], False, False
+        for zeile in out.splitlines():
+            s = zeile.strip()
+            if re.match(r"User \d+:", s):
+                # dumpsys listet mehrere Blöcke je Nutzer, nur Nutzer 0 zählt
+                im_nutzer, im_block = s.startswith("User 0:"), False
+                continue
+            if im_nutzer and s == "runtime permissions:":
+                im_block = True
+                continue
+            if im_block:
+                m = re.match(r"([\w.]+): granted=(true|false)", s)
+                if m:
+                    rechte.append((m.group(1), m.group(2) == "true"))
+                elif s:
+                    im_block = False
+        return rechte
+
+    def _rechte_dialog_laden(self, paket: str) -> None:
+        rechte = self._rechte_lesen(paket)
+        self.meldungen.put(("aufruf", lambda: self._rechte_dialog(paket, rechte)))
+
+    def _rechte_dialog(self, paket: str, rechte: list[tuple[str, bool]]) -> None:
+        fenster = self._dialog(f"Berechtigungen: {paket}")
+        fenster.geometry(self._groesse(820, 620))
+        rahmen = ttk.Frame(fenster, padding=10)
+        rahmen.pack(fill="both", expand=True)
+        ttk.Label(rahmen, text="Doppelklick schaltet um. Nur Laufzeit-Berechtigungen, "
+                               "die Android per ADB ändern lässt.",
+                  style="Leise.TLabel").pack(anchor="w", pady=(0, 6))
+        baum = ttk.Treeview(rahmen, columns=("recht", "status"), show="headings",
+                            selectmode="extended")
+        baum.heading("recht", text="Berechtigung")
+        baum.heading("status", text="Status")
+        f = max(1.0, self.winfo_fpixels("1i") / 96)
+        baum.column("recht", width=int(560 * f))
+        baum.column("status", width=int(140 * f))
+        baum.tag_configure("an", foreground=FARBE["gut"])
+        baum.tag_configure("aus", foreground=FARBE["text2"])
+        baum.pack(fill="both", expand=True)
+
+        def fuellen(liste):
+            if not baum.winfo_exists():
+                return
+            baum.delete(*baum.get_children())
+            for name, an in liste:
+                baum.insert("", "end", iid=name, values=(
+                    name.replace("android.permission.", ""),
+                    "erteilt" if an else "nicht erteilt"), tags=("an" if an else "aus",))
+            if not liste:
+                baum.insert("", "end", values=("(keine Laufzeit-Berechtigungen)", ""))
+        fuellen(rechte)
+
+        def aendern(erteilen: bool | None):
+            auswahl = [i for i in baum.selection() if i.count(".")]
+            if not auswahl:
+                return
+            stand = dict(rechte_jetzt[0])
+
+            def ablauf():
+                for r in auswahl:
+                    an = (not stand.get(r, False)) if erteilen is None else erteilen
+                    rc, out = self.handy.shell(
+                        f"pm {'grant' if an else 'revoke'} {shlex.quote(paket)} {r}")
+                    kurz = r.split(".")[-1]
+                    if rc == 0:
+                        self.melden(f"{kurz} {'erteilt' if an else 'entzogen'}.", "gut")
+                    else:
+                        self.melden(f"Fehler bei {kurz}: {out}")
+                neu = self._rechte_lesen(paket)
+                rechte_jetzt[0] = neu
+                self.meldungen.put(("aufruf", lambda: fuellen(neu)))
+            self._hg(ablauf)
+        rechte_jetzt = [rechte]
+        baum.bind("<Double-1>", lambda _e: aendern(None))
+        leiste = ttk.Frame(rahmen)
+        leiste.pack(fill="x", pady=(8, 0))
+        ttk.Button(leiste, text="Schließen", command=fenster.destroy).pack(side="right")
+        ttk.Button(leiste, text="Entziehen", style="Gefahr.TButton",
+                   command=lambda: aendern(False)).pack(side="right", padx=6)
+        ttk.Button(leiste, text="Erteilen", command=lambda: aendern(True)).pack(side="right")
+
+    # ---------- Erweitert: Anzeige und Energie ----------
+    def _animationen(self, faktor: float) -> None:
+        befehl = "; ".join(f"settings put global {n} {faktor}" for n in (
+            "window_animation_scale", "transition_animation_scale",
+            "animator_duration_scale"))
+        self._adb_aktion(befehl, f"Animationen auf {faktor}x gesetzt.")
+
+    def schriftgroesse(self) -> None:
+        aktuell = self.handy.shell("settings get system font_scale")[1].strip() or "1.0"
+        wert = self._text_abfragen("Schriftgröße", "Faktor von 0.8 bis 2.0 (1.0 = normal):",
+                                   aktuell, mehrzeilig=False)
+        if not wert:
+            return
+        try:
+            zahl = float(wert.replace(",", "."))
+        except ValueError:
+            zahl = 0
+        if not 0.5 <= zahl <= 2.5:
+            self.melden("Fehler: Bitte eine Zahl zwischen 0.8 und 2.0 eingeben.")
+            return
+        self._adb_aktion(f"settings put system font_scale {zahl}",
+                         f"Schriftgröße auf {zahl} gesetzt.")
+
+    def aufloesung_aendern(self) -> None:
+        groesse = self.handy.shell("wm size")[1]
+        dichte = self.handy.shell("wm density")[1]
+        eingabe = self._text_abfragen(
+            "Auflösung und Dichte",
+            f"Aktuell:\n{groesse}\n{dichte}\n\nNeue Werte als „BREITExHÖHE DICHTE“, zum "
+            "Beispiel „1080x2340 420“. Nur die Dichte: „- 420“.\nZurück geht es jederzeit "
+            "mit „Auflösung/Dichte zurücksetzen“.", mehrzeilig=False)
+        if not eingabe:
+            return
+        teile = eingabe.split()
+        befehle = []
+        if teile and re.fullmatch(r"\d{3,4}x\d{3,4}", teile[0]):
+            befehle.append(f"wm size {teile[0]}")
+        if len(teile) > 1 and teile[1].isdigit() and 120 <= int(teile[1]) <= 800:
+            befehle.append(f"wm density {teile[1]}")
+        if not befehle:
+            self.melden("Fehler: Eingabe nicht verstanden, zum Beispiel „1080x2340 420“.")
+            return
+        if self._ja("Anzeige ändern?\n\n" + "\n".join(befehle)):
+            self._adb_aktion("; ".join(befehle), "Anzeige geändert.")
+
+    def akkustatistik_reset(self) -> None:
+        if self._ja("Die Akku-Verbrauchsstatistik des Handys zurücksetzen?\n\nDie "
+                    "bisherige Verbrauchsübersicht je App geht dabei verloren."):
+            self._adb_aktion("dumpsys batterystats --reset", "Akkustatistik zurückgesetzt.")
+
+    # ---------- Erweitert: Netzwerk ----------
+    def privates_dns(self) -> None:
+        aktuell = self.handy.shell("settings get global private_dns_specifier")[1].strip()
+        name = self._text_abfragen(
+            "Privates DNS", "Hostname des DNS-Anbieters (DNS über TLS), zum Beispiel "
+            "one.one.one.one:", "" if aktuell == "null" else aktuell, mehrzeilig=False)
+        if name and re.fullmatch(r"[A-Za-z0-9.-]+", name):
+            self._adb_aktion(f"settings put global private_dns_specifier {name}; "
+                             "settings put global private_dns_mode hostname",
+                             f"Privates DNS: {name}.")
+        elif name:
+            self.melden("Fehler: Ungültiger Hostname.")
+
+    def port_reverse(self) -> None:
+        port = self._text_abfragen(
+            "PC-Port freigeben", "Port eines Dienstes auf dem PC, der am Handy unter "
+            "localhost erreichbar sein soll (zum Beispiel 8000 für einen Testserver):",
+            mehrzeilig=False)
+        if port and port.isdigit() and 0 < int(port) < 65536:
+            def ablauf():
+                rc, out = self.handy.adb_cmd("reverse", f"tcp:{port}", f"tcp:{port}")
+                self.melden(f"Am Handy ist jetzt localhost:{port} der PC-Port {port}."
+                            if rc == 0 else f"Fehler: {out}", "gut" if rc == 0 else "fehler")
+            self._hg(ablauf)
+        elif port:
+            self.melden("Fehler: Bitte eine Portnummer eingeben.")
+
+    def weiterleitungen_anzeigen(self) -> None:
+        def ablauf():
+            _, vor = self.handy.adb_cmd("forward", "--list")
+            _, rueck = self.handy.adb_cmd("reverse", "--list")
+            self.zeigen("Weiterleitungen",
+                        "PC -> Handy (forward):\n" + (vor or "(keine)") +
+                        "\n\nHandy -> PC (reverse):\n" + (rueck or "(keine)"))
+        self._hg(ablauf)
+
+    # ---------- Erweitert: Einstellungen und Aktivitäten ----------
+    def _auswahl_abfragen(self, titel: str, frage: str, optionen: list[str]) -> str | None:
+        fenster = self._dialog(titel)
+        rahmen = ttk.Frame(fenster, padding=12)
+        rahmen.pack(fill="both", expand=True)
+        ttk.Label(rahmen, text=frage).pack(anchor="w", pady=(0, 6))
+        liste = tk.Listbox(rahmen, height=min(18, len(optionen)), width=45,
+                           bg=FARBE["bg2"], fg=FARBE["text"], relief="flat",
+                           highlightthickness=1, highlightbackground=FARBE["rand"],
+                           selectbackground=FARBE["akzent"], activestyle="none")
+        for o in optionen:
+            liste.insert("end", o)
+        liste.pack(fill="both", expand=True)
+        ergebnis: list[str | None] = [None]
+
+        def ok(_e=None):
+            if liste.curselection():
+                ergebnis[0] = liste.get(liste.curselection()[0])
+            fenster.destroy()
+        liste.bind("<Double-1>", ok)
+        liste.bind("<Return>", ok)
+        knoepfe = ttk.Frame(rahmen)
+        knoepfe.pack(fill="x", pady=(10, 0))
+        ttk.Button(knoepfe, text="Öffnen", style="Akzent.TButton", command=ok).pack(
+            side="right")
+        ttk.Button(knoepfe, text="Abbrechen", command=fenster.destroy).pack(
+            side="right", padx=6)
+        fenster.bind("<Escape>", lambda _e: fenster.destroy())
+        liste.focus_set()
+        fenster.grab_set()
+        self.wait_window(fenster)
+        return ergebnis[0]
+
+    EINSTELLUNGSSEITEN = {
+        "WLAN": "android.settings.WIFI_SETTINGS",
+        "Bluetooth": "android.settings.BLUETOOTH_SETTINGS",
+        "Mobilfunk": "android.settings.NETWORK_OPERATOR_SETTINGS",
+        "Datennutzung": "android.settings.DATA_USAGE_SETTINGS",
+        "Anzeige": "android.settings.DISPLAY_SETTINGS",
+        "Ton": "android.settings.SOUND_SETTINGS",
+        "Akku": "android.intent.action.POWER_USAGE_SUMMARY",
+        "Energiesparmodus": "android.settings.BATTERY_SAVER_SETTINGS",
+        "Apps": "android.settings.APPLICATION_SETTINGS",
+        "Standard-Apps": "android.settings.MANAGE_DEFAULT_APPS_SETTINGS",
+        "Benachrichtigungszugriff": "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS",
+        "Bedienungshilfen": "android.settings.ACCESSIBILITY_SETTINGS",
+        "Standort": "android.settings.LOCATION_SOURCE_SETTINGS",
+        "Sicherheit": "android.settings.SECURITY_SETTINGS",
+        "Datenschutz": "android.settings.PRIVACY_SETTINGS",
+        "Speicher": "android.settings.INTERNAL_STORAGE_SETTINGS",
+        "Datum und Uhrzeit": "android.settings.DATE_SETTINGS",
+        "Sprache": "android.settings.LOCALE_SETTINGS",
+        "Tastatur": "android.settings.INPUT_METHOD_SETTINGS",
+        "NFC": "android.settings.NFC_SETTINGS",
+        "Hotspot und Tethering": "android.settings.TETHER_SETTINGS",
+        "VPN": "android.settings.VPN_SETTINGS",
+        "Entwickleroptionen": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+        "Geräteinfo": "android.settings.DEVICE_INFO_SETTINGS",
+        "Über anderen Apps einblenden": "android.settings.action.MANAGE_OVERLAY_PERMISSION",
+        "Nutzungsdatenzugriff": "android.settings.USAGE_ACCESS_SETTINGS",
+    }
+
+    def einstellungsseite(self) -> None:
+        name = self._auswahl_abfragen("Einstellungsseite öffnen",
+                                      "Welche Seite soll sich am Handy öffnen?",
+                                      list(self.EINSTELLUNGSSEITEN))
+        if name:
+            self._adb_aktion(f"am start -a {self.EINSTELLUNGSSEITEN[name]}",
+                             f"Einstellungen „{name}“ geöffnet.")
+
+    def aktivitaet_starten(self) -> None:
+        ziel = self._text_abfragen(
+            "Aktivität starten", "Komponente als Paket/Aktivität, zum Beispiel "
+            "com.android.settings/.Settings:", mehrzeilig=False)
+        if ziel and re.fullmatch(r"[\w.]+/[\w.$]+", ziel):
+            self._adb_aktion(f"am start -n {shlex.quote(ziel)}", f"{ziel} gestartet.")
+        elif ziel:
+            self.melden("Fehler: Format Paket/Aktivität, zum Beispiel "
+                        "com.android.settings/.Settings.")
+
+    def broadcast_senden(self) -> None:
+        aktion = self._text_abfragen(
+            "Broadcast senden", "Intent-Aktion, zum Beispiel "
+            "android.intent.action.MEDIA_SCANNER_SCAN_FILE:", mehrzeilig=False)
+        if aktion and re.fullmatch(r"[\w.]+", aktion):
+            if self._ja(f"Broadcast „{aktion}“ an das System senden?"):
+                self._adb_aktion(f"am broadcast -a {aktion}", f"Broadcast {aktion} gesendet.")
+        elif aktion:
+            self.melden("Fehler: Ungültige Aktion.")
+
+    def einstellungs_editor(self) -> None:
+        fenster = self._dialog("Einstellungs-Editor")
+        fenster.geometry(self._groesse(1000, 700))
+        rahmen = ttk.Frame(fenster, padding=10)
+        rahmen.pack(fill="both", expand=True)
+        leiste = ttk.Frame(rahmen)
+        leiste.pack(fill="x", pady=(0, 6))
+        ttk.Label(leiste, text="Bereich").pack(side="left")
+        bereich = tk.StringVar(value="system")
+        auswahl = ttk.Combobox(leiste, textvariable=bereich, state="readonly", width=10,
+                               values=["system", "secure", "global"])
+        auswahl.pack(side="left", padx=6)
+        ttk.Label(leiste, text="Suche").pack(side="left", padx=(12, 4))
+        suche = tk.StringVar()
+        ttk.Entry(leiste, textvariable=suche, width=30).pack(side="left")
+        anzahl = ttk.Label(leiste, text="", style="Leise.TLabel")
+        anzahl.pack(side="left", padx=10)
+        ttk.Label(rahmen, text="Vorsicht: Falsche Werte können das Handy stören. Jede "
+                               "Änderung fragt vorher nach.",
+                  style="Warn.TLabel").pack(anchor="w", pady=(0, 6))
+        baum = ttk.Treeview(rahmen, columns=("name", "wert"), show="headings")
+        baum.heading("name", text="Name")
+        baum.heading("wert", text="Wert")
+        f = max(1.0, self.winfo_fpixels("1i") / 96)
+        baum.column("name", width=int(420 * f))
+        baum.column("wert", width=int(480 * f))
+        sb = ttk.Scrollbar(rahmen, orient="vertical", command=baum.yview)
+        baum.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        baum.pack(fill="both", expand=True)
+        daten: dict[str, str] = {}
+
+        def zeigen():
+            if not baum.winfo_exists():
+                return
+            baum.delete(*baum.get_children())
+            f = suche.get().lower()
+            treffer = [(k, v) for k, v in sorted(daten.items())
+                       if f in k.lower() or f in v.lower()]
+            for k, v in treffer:
+                baum.insert("", "end", iid=k, values=(k, v))
+            anzahl.configure(text=f"{len(treffer)} von {len(daten)}")
+
+        def laden(*_):
+            ns = bereich.get()
+
+            def ablauf():
+                _, out = self.handy.shell(f"settings list {ns}", timeout=30)
+                neu = {}
+                for z in out.splitlines():
+                    if "=" in z:
+                        k, v = z.split("=", 1)
+                        neu[k] = v
+                def setzen():
+                    daten.clear()
+                    daten.update(neu)
+                    zeigen()
+                self.meldungen.put(("aufruf", setzen))
+            self._hg(ablauf)
+
+        def bearbeiten(_e=None):
+            if not baum.selection():
+                return
+            name = baum.selection()[0]
+            neu = self._text_abfragen("Wert ändern", f"{bereich.get()} / {name}:",
+                                      daten.get(name, ""), mehrzeilig=False)
+            if neu is None or neu == daten.get(name):
+                return
+            if self._ja(f"{bereich.get()} / {name}\n\nalt: {daten.get(name)}\nneu: {neu}"
+                        "\n\nÜbernehmen?"):
+                ns = bereich.get()
+
+                def ablauf():
+                    rc, out = self.handy.shell(
+                        f"settings put {ns} {shlex.quote(name)} {shlex.quote(neu)}")
+                    self.melden(f"{name} = {neu}" if rc == 0 else f"Fehler: {out}",
+                                "gut" if rc == 0 else "fehler")
+                    self.meldungen.put(("aufruf", laden))
+                self._hg(ablauf)
+
+        def kopieren(_e=None):
+            zeilen = [f"{k}={daten.get(k, '')}" for k in baum.selection()]
+            if zeilen:
+                self._in_ablage("\n".join(zeilen), f"{len(zeilen)} Einstellungen kopiert.")
+            return "break"
+        auswahl.bind("<<ComboboxSelected>>", laden)
+        suche.trace_add("write", lambda *_: zeigen())
+        baum.bind("<Double-1>", bearbeiten)
+        baum.bind("<Control-c>", kopieren)
+        unten = ttk.Frame(rahmen)
+        unten.pack(fill="x", pady=(8, 0))
+        ttk.Button(unten, text="Schließen", command=fenster.destroy).pack(side="right")
+        ttk.Button(unten, text="Wert ändern ...", command=bearbeiten).pack(side="right",
+                                                                           padx=6)
+        ttk.Button(unten, text="Kopieren", command=kopieren).pack(side="right")
+        ttk.Button(unten, text="Neu laden", command=laden).pack(side="left")
+        laden()
+
+    # ---------- Erweitert: Diagnose und Statusleiste ----------
+    def fehlerbericht(self) -> None:
+        ziel = filedialog.asksaveasfilename(parent=self, defaultextension=".zip",
+                                            initialfile=f"fehlerbericht_{zeitstempel()}.zip")
+        if not ziel:
+            return
+        self.melden("Erstelle Fehlerbericht. Das dauert einige Minuten ...")
+
+        def ablauf():
+            rc, out = self.handy.adb_cmd("bugreport", ziel, timeout=1800)
+            self.melden(f"Fehlerbericht gespeichert: {ziel}" if rc == 0 else
+                        f"Fehler: {out[-300:]}", "gut" if rc == 0 else "fehler")
+        self._hg(ablauf)
+
+    def demo_an(self) -> None:
+        d = "am broadcast -a com.android.systemui.demo -e command"
+        self._adb_aktion("; ".join([
+            "settings put global sysui_demo_allowed 1",
+            f"{d} enter",
+            f"{d} clock -e hhmm 1200",
+            f"{d} battery -e level 100 -e plugged false",
+            f"{d} network -e wifi show -e level 4",
+            f"{d} network -e mobile show -e datatype none -e level 4",
+            f"{d} notifications -e visible false",
+        ]), "Demo-Modus an: aufgeräumte Statusleiste für Screenshots. Manche Hersteller "
+            "ignorieren ihn.")
+
     # ======================================================================
     # Erklärungen und Zwischenablage
     # ======================================================================
@@ -2417,6 +3295,8 @@ class App(tk.Tk):
             m.grab_release()
 
     def _beenden(self) -> None:
+        if self.logcat_proz and self.logcat_proz.poll() is None:
+            self.logcat_proz.terminate()
         if self.aufnahme and self.aufnahme.poll() is None:
             self.aufnahme.send_signal(signal.SIGINT)
         self.destroy()
