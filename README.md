@@ -1,0 +1,84 @@
+# Handy-Steuerung (USB + Termux)
+
+Ein Linux-Programm mit dunkler Oberfläche, das ein Android-Handy über das USB-Kabel steuert. Bildschirm, Dateien, Apps und Tasten laufen über ADB. Befehle und die Funktionen von Termux:API (Kamera, Mikrofon, Standort, SMS und mehr) laufen über SSH in Termux, getunnelt durch dieselbe USB-Verbindung. Das Handy braucht dafür kein Root und kein WLAN.
+
+Geschrieben in Python mit Tkinter, ohne weitere Python-Pakete.
+
+## Installation
+
+PC (Debian, Ubuntu, Linux Mint):
+
+```sh
+sudo apt install python3-tk adb openssh-client
+git clone https://github.com/ghostfanman/handy-usb-termux.git
+cd handy-usb-termux
+./starten.sh
+```
+
+Optional für die Bildschirmfunktionen: [scrcpy](https://github.com/Genymobile/scrcpy) 3 oder neuer. Das Programm sucht zuerst `~/.local/bin/scrcpy`, dann im `PATH`.
+
+Handy:
+
+1. Entwickleroptionen einschalten und **USB-Debugging** aktivieren.
+2. [Termux](https://f-droid.org/packages/com.termux/) und [Termux:API](https://f-droid.org/packages/com.termux.api/) aus derselben Quelle installieren (zum Beispiel beide von F-Droid).
+3. Termux einmal öffnen. openssh, termux-api und termux-services richtet das Programm beim ersten Verbinden selbst ein.
+
+## Ablauf
+
+1. Handy per USB anstecken. Beim ersten Mal am Handy „USB-Debugging zulassen“ bestätigen.
+2. Im Programm auf **Verbinden** drücken und das Handy entsperren, falls es gesperrt ist.
+3. Das Programm leitet Port 8022 weiter, startet Termux und prüft SSH. Läuft sshd nicht, öffnet es eine neue Termux-Sitzung (Strg+Alt+C) und tippt `sshd` ein. Fehlt openssh ganz, tippt es die komplette Ersteinrichtung ein.
+
+Bereits laufende Termux-Sitzungen bleiben unberührt, weil das Programm immer in einer neuen Sitzung tippt. Danach startet sshd über termux-services automatisch mit Termux, das Eintippen ist dann nicht mehr nötig.
+
+## Funktionen (Registerkarten)
+
+- **Start:** die wichtigsten Aktionen auf einen Blick
+- **Bildschirm:** scrcpy in vielen Varianten (Handydisplay aus, nur ansehen, Vollbild, echte Tastatur, virtueller zweiter Bildschirm, Handykamera als Bild, Handy-Ton oder Mikrofon am PC), Screenshot, Bildschirmaufnahme mit Ton (`~/Videos/Handy-Aufnahmen`), Helligkeit, Bildschirm-Timeout, Dunkelmodus, automatisches Drehen
+- **Steuerung:** Home, Zurück, letzte Apps, Ein-/Aus, Lautstärke, Medientasten, Wischen, Benachrichtigungs- und Schnelleinstellungsleiste, Text eingeben (auch Umlaute über die Zwischenablage), Adresse öffnen, Nummer wählen
+- **Apps:** alle Apps durchsuchen, starten, beenden, App-Info, APK sichern, Daten löschen, deinstallieren, APKs installieren (auch Split-APKs)
+- **Dateien:** Dateibrowser für den Handyspeicher mit Kopieren in beide Richtungen, am PC öffnen (Doppelklick), neuer Ordner, umbenennen, löschen, Schnellzugriff auf Kamera, Screenshots, Downloads, WhatsApp-Medien
+- **Termux:** Befehle mit Verlauf (Pfeiltasten), Foto mit Rück- oder Frontkamera, 10 s Mikrofonaufnahme, Standort mit Karte, Zwischenablage, Toast, Benachrichtigungen, SMS lesen und senden, Anrufliste, Kontakte, WLAN-Infos, Sensoren, Lautstärken, Wakelock, Pakete aktualisieren
+- **System:** WLAN, mobile Daten, Bluetooth, Flugmodus, Nicht stören, Lautstärken, Systeminfo, Akku-Details, Prozesse, Netzwerk, Logcat speichern, kabellos verbinden (WLAN-ADB), Neustart, Ausschalten
+
+Riskante Aktionen (Löschen, Deinstallieren, Daten löschen, SMS senden, Neustart, Ausschalten) fragen vorher nach.
+
+## Bedienung
+
+- **Erklärungen:** Maus kurz über einen Knopf oder ein Feld halten, dann erscheint ein Hinweis.
+- **Kopieren und Einfügen** in allen Eingabefeldern, im Protokoll, in der Termux-Ausgabe und in Ergebnisfenstern: Strg+C, Strg+V, Strg+X, Strg+A oder Rechtsklick-Menü. Im Protokoll erst mit der Maus markieren, dann Strg+C.
+- **Apps-Liste:** Strg+C kopiert den Paketnamen, Rechtsklick öffnet ein Menü.
+- **Dateiliste:** Strg+C kopiert die Handy-Pfade. Im Dateimanager kopierte Dateien mit Strg+V aufs Handy in den angezeigten Ordner einfügen. Entf löscht, F2 benennt um, Rechtsklick öffnet ein Menü.
+- **Statuszeilen:** Rechtsklick kopiert den Status.
+
+## Voraussetzungen
+
+- PC: Linux, Python 3.10 oder neuer mit Tkinter, `adb`, `ssh`, optional `scrcpy`
+- Handy: Termux und die App Termux:API. Fehlt Termux:API eine Berechtigung (Kamera, Mikrofon, Standort, SMS ...), fragt das Programm nach und erteilt sie per ADB. Alle auf einmal: Reiter Termux, „Alle API-Berechtigungen erteilen“. Für den Standort braucht Termux:API auch den Hintergrund-Standort, weil es ohne sichtbares Fenster abfragt.
+- SSH-Schlüssel: `~/.ssh/termux_ed25519` (wird bei Bedarf angelegt)
+
+## Hinweise
+
+- Gesperrtes Handy: Eingaben kommen nicht an. Die Option „Bildschirm bei USB anlassen“ verhindert, dass es sich während der Arbeit sperrt.
+- sshd startet über termux-services automatisch, sobald Termux eine Sitzung öffnet.
+- Die Tastenkombination für eine neue Termux-Sitzung (`input keycombination`) gibt es ab Android 13.
+- Benachrichtigungen lesen braucht den Benachrichtigungszugriff für Termux:API. Den schaltest du selbst am Handy ein, das Programm öffnet dafür die richtige Einstellungsseite.
+- Die Zwischenablage des Handys darf seit Android 10 nur die App im Vordergrund lesen. Solange scrcpy läuft, gleicht es die Zwischenablage zwischen Handy und PC automatisch ab.
+
+## Startmenü-Eintrag (optional)
+
+```sh
+cat > ~/.local/share/applications/handy-steuerung.desktop <<EOF
+[Desktop Entry]
+Name=Handy-Steuerung (USB + Termux)
+Exec=$PWD/starten.sh
+Icon=phone
+Terminal=false
+Type=Application
+Categories=Utility;
+EOF
+```
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).
