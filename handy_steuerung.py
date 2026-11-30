@@ -670,7 +670,7 @@ def einrichtungs_befehl(oeffentlich: str) -> str:
 
 DESKTOP_SKRIPT = r"""#!/data/data/com.termux/files/usr/bin/bash
 # Von der Handy-Steuerung angelegt: startet den Linux-Desktop (XFCE) in Termux:X11
-if pgrep -f xfce4-session >/dev/null; then
+if pgrep -f "handy-sitzun[g]|xfce4-sessio[n]" >/dev/null; then
   am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
   echo "Desktop läuft bereits."
   exit 0
@@ -682,10 +682,14 @@ termux-x11 :0 -ac >/dev/null 2>&1 &
 sleep 3
 am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
 TZ_HANDY=$(getprop persist.sys.timezone)
-nohup proot-distro login CONTAINER --shared-tmp -- bash -c \
-  "export DISPLAY=:0 PULSE_SERVER=tcp:127.0.0.1 XDG_RUNTIME_DIR=/tmp TZ=$TZ_HANDY; \
+# Mit Anmeldemaske (handy-sitzung), sonst direkt XFCE. Danach Termux:X11 schließen.
+nohup bash -c 'proot-distro login CONTAINER --shared-tmp -- bash -c \
+  "export DISPLAY=:0 PULSE_SERVER=tcp:127.0.0.1 XDG_RUNTIME_DIR=/tmp TZ='"$TZ_HANDY"'; \
    [ -f /etc/default/locale ] && . /etc/default/locale && export LANG; \
-   dbus-launch --exit-with-session startxfce4" >/dev/null 2>&1 &
+   if [ -x /usr/local/bin/handy-sitzung ]; then exec /usr/local/bin/handy-sitzung; \
+   else exec dbus-launch --exit-with-session startxfce4; fi"
+  am broadcast -a com.termux.x11.ACTION_STOP -p com.termux.x11 >/dev/null 2>&1
+  pkill -f "termux-x1[1] :0"' >/dev/null 2>&1 &
 echo "Desktop startet in der App Termux:X11."
 """
 
@@ -2072,7 +2076,8 @@ class App(tk.Tk):
 
     def desktop_beenden(self) -> None:
         # Klammer im Muster, damit pkill nicht den eigenen SSH-Befehl trifft
-        self._ssh_aktion("pkill -f 'xfce4-sessio[n]'; pkill -f 'termux-x1[1] :0'; "
+        self._ssh_aktion("pkill -f 'handy-sitzun[g]'; pkill -f 'handy-anmeldun[g]'; "
+                         "pkill -f 'xfce4-sessio[n]'; pkill -f 'termux-x1[1] :0'; "
                          "am broadcast -a com.termux.x11.ACTION_STOP -p com.termux.x11 "
                          ">/dev/null 2>&1; true", "Linux-Desktop beendet.")
 

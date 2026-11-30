@@ -88,6 +88,7 @@ Für die Knöpfe „Linux-Desktop starten“ und „beenden“:
 3. Debian einrichten: `proot-distro install debian`, dann in Debian (`proot-distro login debian`): `apt install xfce4 xfce4-terminal dbus-x11 firefox-esr`
 4. Fürs Handy empfehlenswert: in Termux `termux-x11-preference "touchMode":"Direct touch" "displayResolutionMode":"scaled" "displayScale":"200" "fullscreen":"true"`
 5. Im Einrichtungs-Assistenten die Android-Prozessgrenze aufheben, sonst beendet Android Termux-Programme, sobald der Desktop läuft.
+6. Optional eine Anmeldemaske: `linux-desktop/handy-anmeldung.py` und `linux-desktop/handy-sitzung` nach `/usr/local/bin/` in Debian kopieren (ausführbar) und dort `apt install python3-tk pamtester sudo`. Beim ersten Start legt man in der Maske ein Konto mit Passwort an. Abmelden führt zurück zur Maske, „Herunterfahren“ beendet den Desktop. Ein Anmeldemanager wie LightDM läuft in proot nicht, weil er einen eigenen Grafikserver starten will.
 
 ## Startmenü-Eintrag (optional)
 

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Sitzungsschleife für den Linux-Desktop in Termux:X11:
+# Anmeldemaske zeigen, dann XFCE als gewählter Benutzer starten.
+# Nach dem Abmelden erscheint wieder die Anmeldemaske.
+# "Herunterfahren" in der Maske beendet die Schleife.
+
+export DISPLAY="${DISPLAY:-:0}"
+export PULSE_SERVER="${PULSE_SERVER:-tcp:127.0.0.1}"
+[ -f /etc/default/locale ] && . /etc/default/locale && export LANG
+
+while true; do
+    BENUTZER=$(python3 /usr/local/bin/handy-anmeldung.py)
+    RC=$?
+    [ "$RC" = 2 ] && exit 0
+    if [ "$RC" != 0 ] || [ -z "$BENUTZER" ]; then
+        sleep 1
+        continue
+    fi
+    if [ "$BENUTZER" = root ]; then
+        XDG_RUNTIME_DIR=/tmp dbus-launch --exit-with-session startxfce4
+    else
+        su - "$BENUTZER" -c "export DISPLAY=$DISPLAY PULSE_SERVER=$PULSE_SERVER \
+            TZ=$TZ LANG=$LANG XDG_RUNTIME_DIR=/tmp/runtime-$BENUTZER; \
+            mkdir -p \$XDG_RUNTIME_DIR && chmod 700 \$XDG_RUNTIME_DIR; \
+            dbus-launch --exit-with-session startxfce4"
+    fi
+done

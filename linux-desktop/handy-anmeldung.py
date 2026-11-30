@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Anmeldemaske für den Linux-Desktop in Termux:X11.
+
+Läuft in der proot-distro-Umgebung (zum Beispiel Debian) auf dem vorhandenen
+X-Display. Gibt den angemeldeten Benutzernamen auf stdout aus.
+
+Rückgabewerte: 0 = anmelden, 2 = herunterfahren, sonst = Maske neu zeigen.
+Beim ersten Start ohne Benutzerkonto legt man hier ein Konto mit Passwort an.
+"""
+
+import datetime
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import sys
+import tkinter as tk
+
+HINTERGRUND = "#16171a"
+KARTE = "#1e1f22"
+FELD = "#2b2d31"
+RAND = "#45484f"
+TEXT = "#e6e6e6"
+LEISE = "#a0a4ab"
+AKZENT = "#4f8cff"
+AKZENT_HELL = "#6aa0ff"
+FEHLER = "#f85149"
+GUT = "#3fb950"
+
+WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag",
+              "Sonntag"]
+MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+          "September", "Oktober", "November", "Dezember"]
+
+
+def anmeldbare_benutzer() -> list[str]:
+    """Benutzer mit gesetztem Passwort (normale Konten und root)."""
+    try:
+        with open("/etc/shadow", encoding="utf-8") as datei:
+            schatten = {z.split(":")[0]: z.split(":")[1] for z in datei if ":" in z}
+    except OSError:
+        schatten = {}
+    namen = []
+    for eintrag in pwd.getpwall():
+        if eintrag.pw_name.startswith("aid_"):     # Android-Konten von proot-distro
+            continue
+        if eintrag.pw_uid == 0 or 1000 <= eintrag.pw_uid < 60000:
+            passwort = schatten.get(eintrag.pw_name, "")
+            if passwort and passwort[0] not in "*!":
+                namen.append(eintrag.pw_name)
+    return sorted(namen, key=lambda n: (n == "root", n))
+
+
+def passwort_stimmt(name: str, passwort: str) -> bool:
+    """Prüft das Passwort über PAM (Dienst login)."""
+    erg = subprocess.run(["pamtester", "login", name, "authenticate"],
+                         input=passwort + "\n", text=True, capture_output=True)
+    return erg.returncode == 0
+
+
+def konto_anlegen(name: str, passwort: str) -> str | None:
+    """Legt ein Konto an, übernimmt die Desktop-Einstellungen von root. None = ok."""
+    gruppen = ["sudo"] if subprocess.run(["getent", "group", "sudo"],
+                                         capture_output=True).returncode == 0 else []
+    befehl = ["useradd", "-m", "-s", "/bin/bash"] + (["-G", ",".join(gruppen)]
+                                                     if gruppen else []) + [name]
+    erg = subprocess.run(befehl, capture_output=True, text=True)
+    if erg.returncode != 0:
+        return erg.stderr.strip() or "Konto konnte nicht angelegt werden."
+    erg = subprocess.run(["chpasswd"], input=f"{name}:{passwort}\n", text=True,
+                         capture_output=True)
+    if erg.returncode != 0:
+        return erg.stderr.strip() or "Passwort konnte nicht gesetzt werden."
+    heim = pwd.getpwnam(name).pw_dir
+    for teil in (".config/xfce4", ".config/gtk-3.0"):
+        quelle = os.path.join("/root", teil)
+        if os.path.isdir(quelle):
+            ziel = os.path.join(heim, teil)
+            shutil.copytree(quelle, ziel, dirs_exist_ok=True)
+    subprocess.run(["chown", "-R", f"{name}:{name}", heim], capture_output=True)
+    return None
+
+
+class Anmeldemaske(tk.Tk):
+    def __init__(self) -> None:
+        super().__init__()
+        self.ergebnis = 1
+        self.title("Anmeldung")
+        self.configure(bg=HINTERGRUND)
+        self.attributes("-fullscreen", True)
+        kurz = min(self.winfo_screenwidth(), self.winfo_screenheight())
+        self.e = max(12, kurz // 26)          # Grundgröße der Schrift in Pixeln
+        self.option_add("*Font", ("DejaVu Sans", -self.e))
+
+        self.uhr = tk.Label(self, bg=HINTERGRUND, fg=TEXT,
+                            font=("DejaVu Sans", -int(self.e * 3.4), "bold"))
+        self.uhr.pack(pady=(int(self.e * 2), 0))
+        self.datum = tk.Label(self, bg=HINTERGRUND, fg=LEISE,
+                              font=("DejaVu Sans", -int(self.e * 1.1)))
+        self.datum.pack()
+
+        self.karte = tk.Frame(self, bg=KARTE, highlightthickness=1,
+                              highlightbackground=RAND, padx=self.e * 2, pady=self.e * 2)
+        self.karte.pack(pady=self.e * 2, padx=self.e)
+
+        unten = tk.Frame(self, bg=HINTERGRUND)
+        unten.pack(side="bottom", fill="x", pady=self.e, padx=self.e)
+        self._knopf(unten, "Herunterfahren", self.herunterfahren, akzent=False).pack(
+            side="right")
+        tk.Label(unten, text="Bildschirmtastatur: Zurück-Taste des Handys",
+                 bg=HINTERGRUND, fg=LEISE,
+                 font=("DejaVu Sans", -int(self.e * 0.8))).pack(side="left")
+
+        self.benutzer = anmeldbare_benutzer()
+        if self.benutzer:
+            self.anmelden_zeigen()
+        else:
+            self.anlegen_zeigen()
+        self._uhr_takt()
+
+    # ---------- Bausteine ----------
+    def _knopf(self, eltern, text, befehl, akzent=True) -> tk.Button:
+        return tk.Button(eltern, text=text, command=befehl, relief="flat", bd=0,
+                         bg=AKZENT if akzent else FELD, fg="#ffffff" if akzent else TEXT,
+                         activebackground=AKZENT_HELL if akzent else RAND,
+                         activeforeground="#ffffff", padx=self.e, pady=int(self.e * 0.5),
+                         cursor="hand2", highlightthickness=0)
+
+    def _feld(self, eltern, verdeckt=False) -> tk.Entry:
+        return tk.Entry(eltern, show="•" if verdeckt else "", bg=FELD, fg=TEXT,
+                        insertbackground=TEXT, relief="flat", highlightthickness=2,
+                        highlightbackground=RAND, highlightcolor=AKZENT, width=18,
+                        font=("DejaVu Sans", -int(self.e * 1.2)))
+
+    def _beschriftung(self, eltern, text, farbe=LEISE, groesse=0.9) -> tk.Label:
+        return tk.Label(eltern, text=text, bg=KARTE, fg=farbe, anchor="w", justify="left",
+                        font=("DejaVu Sans", -int(self.e * groesse)))
+
+    def _leeren(self) -> None:
+        for kind in self.karte.winfo_children():
+            kind.destroy()
+        self.unbind("<Return>")
+
+    def _uhr_takt(self) -> None:
+        jetzt = datetime.datetime.now()
+        self.uhr.configure(text=jetzt.strftime("%H:%M"))
+        self.datum.configure(text=f"{WOCHENTAGE[jetzt.weekday()]}, {jetzt.day}. "
+                                  f"{MONATE[jetzt.month - 1]} {jetzt.year}")
+        self.after(1000, self._uhr_takt)
+
+    # ---------- Anmelden ----------
+    def anmelden_zeigen(self) -> None:
+        self._leeren()
+        tk.Label(self.karte, text="Anmelden", bg=KARTE, fg=TEXT,
+                 font=("DejaVu Sans", -int(self.e * 1.5), "bold")).pack(anchor="w")
+        self.gewaehlt = tk.StringVar(value=self.benutzer[0])
+        if len(self.benutzer) > 1:
+            self._beschriftung(self.karte, "Benutzer").pack(anchor="w", pady=(self.e, 2))
+            for name in self.benutzer:
+                tk.Radiobutton(self.karte, text=name, value=name, variable=self.gewaehlt,
+                               indicatoron=False, bg=FELD, fg=TEXT, selectcolor=AKZENT,
+                               activebackground=RAND, relief="flat", bd=0,
+                               padx=self.e, pady=int(self.e * 0.4),
+                               command=lambda: self.passwort.focus_set()).pack(
+                    fill="x", pady=2)
+        else:
+            tk.Label(self.karte, text=self.benutzer[0], bg=KARTE, fg=AKZENT_HELL,
+                     font=("DejaVu Sans", -int(self.e * 1.3))).pack(anchor="w",
+                                                                    pady=(self.e, 0))
+        self._beschriftung(self.karte, "Passwort").pack(anchor="w", pady=(self.e, 2))
+        self.passwort = self._feld(self.karte, verdeckt=True)
+        self.passwort.pack(fill="x", ipady=int(self.e * 0.3))
+        self.meldung = self._beschriftung(self.karte, "", FEHLER)
+        self.meldung.pack(anchor="w", pady=(int(self.e * 0.5), 0))
+        self._knopf(self.karte, "Anmelden", self.anmelden).pack(fill="x",
+                                                                pady=(self.e // 2, 0))
+        self.bind("<Return>", lambda _e: self.anmelden())
+        self.after(300, self.passwort.focus_force)
+
+    def anmelden(self) -> None:
+        name, passwort = self.gewaehlt.get(), self.passwort.get()
+        if not passwort:
+            self.meldung.configure(text="Bitte das Passwort eingeben.")
+            return
+        self.meldung.configure(text="Prüfe ...", fg=LEISE)
+        self.update_idletasks()
+        if passwort_stimmt(name, passwort):
+            print(name, flush=True)
+            self.ergebnis = 0
+            self.destroy()
+        else:
+            self.meldung.configure(text="Passwort falsch.", fg=FEHLER)
+            self.passwort.delete(0, "end")
+            self.passwort.focus_force()
+
+    # ---------- Erstes Konto anlegen ----------
+    def anlegen_zeigen(self) -> None:
+        self._leeren()
+        tk.Label(self.karte, text="Benutzerkonto anlegen", bg=KARTE, fg=TEXT,
+                 font=("DejaVu Sans", -int(self.e * 1.5), "bold")).pack(anchor="w")
+        self._beschriftung(self.karte, "Es gibt noch kein Konto mit Passwort.\n"
+                                       "Lege jetzt eins für die Anmeldung an.").pack(
+            anchor="w", pady=(4, self.e))
+        felder = {}
+        for schluessel, text, verdeckt in (("name", "Benutzername (klein, ohne Leerzeichen)",
+                                            False),
+                                           ("pw1", "Passwort", True),
+                                           ("pw2", "Passwort wiederholen", True)):
+            self._beschriftung(self.karte, text).pack(anchor="w", pady=(int(self.e * 0.6), 2))
+            felder[schluessel] = self._feld(self.karte, verdeckt)
+            felder[schluessel].pack(fill="x", ipady=int(self.e * 0.3))
+        self.meldung = self._beschriftung(self.karte, "", FEHLER)
+        self.meldung.pack(anchor="w", pady=(int(self.e * 0.5), 0))
+        self.felder = felder
+        self._knopf(self.karte, "Konto anlegen", self.anlegen).pack(fill="x",
+                                                                    pady=(self.e // 2, 0))
+        self.bind("<Return>", lambda _e: self.anlegen())
+        self.after(300, felder["name"].focus_force)
+
+    def anlegen(self) -> None:
+        name = self.felder["name"].get().strip()
+        pw1, pw2 = self.felder["pw1"].get(), self.felder["pw2"].get()
+        if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,30}", name):
+            self.meldung.configure(text="Name: Kleinbuchstaben, Ziffern, - oder _.")
+            return
+        if name in ("root",) or name in [p.pw_name for p in pwd.getpwall()]:
+            self.meldung.configure(text="Diesen Namen gibt es schon.")
+            return
+        if len(pw1) < 4:
+            self.meldung.configure(text="Das Passwort braucht mindestens 4 Zeichen.")
+            return
+        if pw1 != pw2:
+            self.meldung.configure(text="Die Passwörter stimmen nicht überein.")
+            return
+        self.meldung.configure(text="Lege das Konto an ...", fg=LEISE)
+        self.update_idletasks()
+        fehler = konto_anlegen(name, pw1)
+        if fehler:
+            self.meldung.configure(text=fehler, fg=FEHLER)
+            return
+        self.benutzer = anmeldbare_benutzer()
+        self.anmelden_zeigen()
+        self.meldung.configure(text=f"Konto „{name}“ angelegt. Jetzt anmelden.", fg=GUT)
+
+    # ---------- Herunterfahren ----------
+    def herunterfahren(self) -> None:
+        self.ergebnis = 2
+        self.destroy()
+
+
+def main() -> None:
+    if os.geteuid() != 0:
+        print("Die Anmeldemaske muss als root laufen.", file=sys.stderr)
+        sys.exit(3)
+    maske = Anmeldemaske()
+    maske.mainloop()
+    sys.exit(maske.ergebnis)
+
+
+if __name__ == "__main__":
+    main()
