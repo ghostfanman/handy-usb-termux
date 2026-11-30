@@ -116,36 +116,85 @@ class Anmeldemaske(tk.Tk):
         self.ergebnis = 1
         self.title("Anmeldung")
         self.configure(bg=HINTERGRUND)
-        self.attributes("-fullscreen", True)
-        kurz = min(self.winfo_screenwidth(), self.winfo_screenheight())
-        self.e = max(12, kurz // 26)          # Grundgröße der Schrift in Pixeln
+        self.groesse = (0, 0)
+        self.benutzer = anmeldbare_benutzer()
+        self._groesse_pruefen()
+        self._uhr_takt()
+
+    # ---------- Größe und Aufbau ----------
+    def _bildschirm(self) -> tuple[int, int]:
+        """Aktuelle Größe des X-Bildschirms. Ändert sich beim Drehen des Handys."""
+        try:
+            aus = subprocess.run(["xrandr", "--current"], capture_output=True, text=True,
+                                 timeout=3).stdout
+            treffer = re.search(r"current (\d+) x (\d+)", aus)
+            if treffer:
+                return int(treffer.group(1)), int(treffer.group(2))
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return self.winfo_screenwidth(), self.winfo_screenheight()
+
+    def _groesse_pruefen(self) -> None:
+        # Ohne Fenstermanager passt sich ein Vollbildfenster nicht von selbst an
+        neu = self._bildschirm()
+        if neu != self.groesse:
+            self.groesse = neu
+            self._aufbauen()
+        self.after(1000, self._groesse_pruefen)
+
+    def _aufbauen(self, schrift: int | None = None) -> None:
+        breite, hoehe = self.groesse
+        self.geometry(f"{breite}x{hoehe}+0+0")
+        for kind in self.winfo_children():
+            kind.destroy()
+        self.unbind("<Return>")
+        quer = breite > hoehe * 1.15
+        # Grundgröße der Schrift in Pixeln, im Querformat nach der Höhe begrenzt
+        self.e = schrift or max(9, min(min(breite, hoehe) // 26, hoehe // 30))
         self.option_add("*Font", ("DejaVu Sans", -self.e))
 
-        self.uhr = tk.Label(self, bg=HINTERGRUND, fg=TEXT,
+        unten = tk.Frame(self, bg=HINTERGRUND)
+        unten.pack(side="bottom", fill="x", pady=self.e // 2, padx=self.e)
+        tk.Label(unten, text="Tastatur: Zurück-Taste des Handys", bg=HINTERGRUND,
+                 fg=LEISE, font=("DejaVu Sans", -int(self.e * 0.8)),
+                 wraplength=breite // 2).pack(side="left", anchor="s")
+        self._knopf(unten, "Herunterfahren", self.herunterfahren, akzent=False).pack(
+            side="right")
+
+        haupt = tk.Frame(self, bg=HINTERGRUND)
+        haupt.pack(fill="both", expand=True)
+        links = tk.Frame(haupt, bg=HINTERGRUND)
+        rechts = tk.Frame(haupt, bg=HINTERGRUND)
+        if quer:
+            links.pack(side="left", fill="both", expand=True)
+            rechts.pack(side="left", fill="both", expand=True)
+        else:
+            links.pack(fill="x", pady=(int(self.e * 1.5), 0))
+            rechts.pack(fill="both", expand=True)
+        uhrblock = tk.Frame(links, bg=HINTERGRUND)
+        uhrblock.pack(expand=quer)
+        self.uhr = tk.Label(uhrblock, bg=HINTERGRUND, fg=TEXT,
                             font=("DejaVu Sans", -int(self.e * 3.4), "bold"))
-        self.uhr.pack(pady=(int(self.e * 2), 0))
-        self.datum = tk.Label(self, bg=HINTERGRUND, fg=LEISE,
+        self.uhr.pack()
+        self.datum = tk.Label(uhrblock, bg=HINTERGRUND, fg=LEISE,
                               font=("DejaVu Sans", -int(self.e * 1.1)))
         self.datum.pack()
 
-        self.karte = tk.Frame(self, bg=KARTE, highlightthickness=1,
-                              highlightbackground=RAND, padx=self.e * 2, pady=self.e * 2)
-        self.karte.pack(pady=self.e * 2, padx=self.e)
-
-        unten = tk.Frame(self, bg=HINTERGRUND)
-        unten.pack(side="bottom", fill="x", pady=self.e, padx=self.e)
-        self._knopf(unten, "Herunterfahren", self.herunterfahren, akzent=False).pack(
-            side="right")
-        tk.Label(unten, text="Bildschirmtastatur: Zurück-Taste des Handys",
-                 bg=HINTERGRUND, fg=LEISE,
-                 font=("DejaVu Sans", -int(self.e * 0.8))).pack(side="left")
-
-        self.benutzer = anmeldbare_benutzer()
+        self.karte = tk.Frame(rechts, bg=KARTE, highlightthickness=1,
+                              highlightbackground=RAND, padx=int(self.e * 1.5),
+                              pady=int(self.e * 1.5))
+        self.karte.pack(expand=True, padx=self.e, pady=self.e)
         if self.benutzer:
             self.anmelden_zeigen()
         else:
             self.anlegen_zeigen()
-        self._uhr_takt()
+        self._uhr_zeigen()
+        # Passt der Inhalt nicht auf den Bildschirm, Schrift verkleinern und neu aufbauen
+        self.update_idletasks()
+        inhalt = (self.karte.winfo_reqheight() + 2 * self.e if quer else
+                  links.winfo_reqheight() + self.karte.winfo_reqheight() + 4 * self.e)
+        if inhalt + unten.winfo_reqheight() > hoehe and self.e > 9:
+            self._aufbauen(self.e - 1)
 
     # ---------- Bausteine ----------
     def _knopf(self, eltern, text, befehl, akzent=True) -> tk.Button:
@@ -170,11 +219,14 @@ class Anmeldemaske(tk.Tk):
             kind.destroy()
         self.unbind("<Return>")
 
-    def _uhr_takt(self) -> None:
+    def _uhr_zeigen(self) -> None:
         jetzt = datetime.datetime.now()
         self.uhr.configure(text=jetzt.strftime("%H:%M"))
         self.datum.configure(text=f"{WOCHENTAGE[jetzt.weekday()]}, {jetzt.day}. "
                                   f"{MONATE[jetzt.month - 1]} {jetzt.year}")
+
+    def _uhr_takt(self) -> None:
+        self._uhr_zeigen()
         self.after(1000, self._uhr_takt)
 
     # ---------- Anmelden ----------
