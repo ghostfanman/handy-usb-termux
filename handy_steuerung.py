@@ -590,11 +590,21 @@ class Handy:
         return eintraege
 
     # ---------- SSH ----------
+    def ssh_optionen(self) -> list[str]:
+        """Gemeinsame Optionen für ssh und scp.
+
+        Jedes Handy bekommt einen eigenen Eintrag in known_hosts. Sonst gilt der
+        Hostschlüssel des ersten Handys für localhost:8022, und ssh lehnt jedes
+        weitere Handy mit „Host key verification failed“ ab.
+        """
+        kennung = re.sub(r"[^A-Za-z0-9._-]", "_", self.serial or "handy")
+        return ["-i", str(SSH_SCHLUESSEL), "-o", "IdentitiesOnly=yes",
+                "-o", f"HostKeyAlias=termux-{kennung}",
+                "-o", "StrictHostKeyChecking=accept-new"]
+
     def ssh_basis(self) -> list[str]:
-        return ["ssh", "-i", str(SSH_SCHLUESSEL), "-p", str(SSH_PORT),
-                "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes",
-                "-o", "StrictHostKeyChecking=accept-new",
-                "-o", "ConnectTimeout=5", "localhost"]
+        return (["ssh", "-p", str(SSH_PORT)] + self.ssh_optionen() +
+                ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "localhost"])
 
     def ssh(self, befehl: str, timeout: float = 60) -> tuple[int, str]:
         return ausfuehren(self.ssh_basis() + [befehl], timeout=timeout)
@@ -2077,9 +2087,9 @@ class App(tk.Tk):
         """Schreibt Text per scp in eine Datei in Termux (Pfad relativ zu ~)."""
         lokal = Path(tempfile.gettempdir()) / "handy-steuerung-datei.tmp"
         lokal.write_text(inhalt, encoding="utf-8")
-        rc, _ = ausfuehren(["scp", "-q", "-i", str(SSH_SCHLUESSEL), "-P", str(SSH_PORT),
-                            "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", str(lokal),
-                            f"localhost:{ziel}"], timeout=30)
+        rc, _ = ausfuehren(["scp", "-q", "-P", str(SSH_PORT)] + self.handy.ssh_optionen() +
+                           ["-o", "BatchMode=yes", str(lokal), f"localhost:{ziel}"],
+                           timeout=30)
         lokal.unlink(missing_ok=True)
         return rc == 0
 
@@ -2319,8 +2329,8 @@ class App(tk.Tk):
         self._hg(ablauf)
 
     def terminal_oeffnen(self) -> None:
-        ssh_befehl = ["ssh", "-i", str(SSH_SCHLUESSEL), "-p", str(SSH_PORT),
-                      "-o", "IdentitiesOnly=yes", "localhost"]
+        ssh_befehl = (["ssh", "-p", str(SSH_PORT)] + self.handy.ssh_optionen() +
+                      ["localhost"])
         for terminal in (["gnome-terminal", "--"], ["x-terminal-emulator", "-e"],
                          ["xterm", "-e"]):
             if shutil.which(terminal[0]):
@@ -3778,9 +3788,15 @@ class App(tk.Tk):
             return None
         # Ohne grep -m1: das vorzeitige Ende ließe dumpsys eine Fehlermeldung schreiben
         _, out = self.handy.shell(f"dumpsys package {paket} 2>/dev/null | "
-                                  "grep installerPackageName")
-        zeile = next((z for z in out.splitlines() if "installerPackageName=" in z), "")
-        return zeile.split("=", 1)[1].strip() if zeile else ""
+                                  "grep -E 'installerPackageName|initiatingPackageName'")
+        werte = dict(z.strip().split("=", 1) for z in out.splitlines() if "=" in z)
+        # Per adb install steht beim Installer „null“ (Android 14 und neuer),
+        # dann verrät initiatingPackageName die Herkunft.
+        for schluessel in ("installerPackageName", "initiatingPackageName"):
+            wert = werte.get(schluessel, "").strip()
+            if wert and wert != "null":
+                return wert
+        return ""
 
     @staticmethod
     def _quelle_name(installer: str) -> str:
