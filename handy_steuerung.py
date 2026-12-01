@@ -675,20 +675,25 @@ def einrichtungs_befehl(oeffentlich: str) -> str:
 
 DESKTOP_SKRIPT = r"""#!/data/data/com.termux/files/usr/bin/bash
 # Von der Handy-Steuerung angelegt: startet den Linux-Desktop (XFCE) in Termux:X11
-# Wie ein normaler Monitor: Querformat, 1920x1080, Finger steuert den Mauszeiger
-termux-x11-preference forceOrientation:landscape displayResolutionMode:exact \
-  displayResolutionExact:1920x1080 displayStretch:false touchMode:Trackpad \
-  additionalKbdVisible:false >/dev/null 2>&1
+# Wie ein normaler Monitor: Querformat, 1920x1080, Finger steuert den Mauszeiger.
+# Klappt erst, wenn termux-x11 läuft, sonst wartet der Befehl. Daher mit Zeitgrenze.
+ansicht() {
+  timeout 10 termux-x11-preference forceOrientation:landscape \
+    displayResolutionMode:exact displayResolutionExact:1920x1080 displayStretch:false \
+    touchMode:Trackpad additionalKbdVisible:false >/dev/null 2>&1
+}
 if pgrep -f "handy-sitzun[g]|xfce4-sessio[n]" >/dev/null; then
+  ansicht
   am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
   echo "Desktop läuft bereits."
   exit 0
 fi
-pkill -f "termux-x11 :0" 2>/dev/null
+pkill -f "termux-x1[1] .*:0" 2>/dev/null
 pulseaudio --start --exit-idle-time=-1 \
   --load="module-native-protocol-tcp auth-ip-acl=127.0.0.1 auth-anonymous=1" 2>/dev/null
 termux-x11 :0 -ac >/dev/null 2>&1 &
 sleep 3
+ansicht
 am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
 TZ_HANDY=$(getprop persist.sys.timezone)
 # Mit Anmeldemaske (handy-sitzung), sonst direkt XFCE. Danach Termux:X11 schließen.
@@ -698,7 +703,7 @@ nohup bash -c 'proot-distro login CONTAINER --shared-tmp -- bash -c \
    if [ -x /usr/local/bin/handy-sitzung ]; then exec /usr/local/bin/handy-sitzung; \
    else exec dbus-launch --exit-with-session startxfce4; fi"
   am broadcast -a com.termux.x11.ACTION_STOP -p com.termux.x11 >/dev/null 2>&1
-  pkill -f "termux-x1[1] :0"' >/dev/null 2>&1 &
+  pkill -f "termux-x1[1] .*:0"' >/dev/null 2>&1 &
 echo "Desktop startet in der App Termux:X11."
 """
 
@@ -2101,7 +2106,7 @@ class App(tk.Tk):
     def desktop_beenden(self) -> None:
         # Klammer im Muster, damit pkill nicht den eigenen SSH-Befehl trifft
         self._ssh_aktion("pkill -f 'handy-sitzun[g]'; pkill -f 'handy-anmeldun[g]'; "
-                         "pkill -f 'xfce4-sessio[n]'; pkill -f 'termux-x1[1] :0'; "
+                         "pkill -f 'xfce4-sessio[n]'; pkill -f 'termux-x1[1] .*:0'; "
                          "am broadcast -a com.termux.x11.ACTION_STOP -p com.termux.x11 "
                          ">/dev/null 2>&1; true", "Linux-Desktop beendet.")
 
@@ -2146,11 +2151,13 @@ class App(tk.Tk):
                                            f".shortcuts/tasks/{name}"):
                 self.melden("Fehler: Das Startskript ließ sich nicht nach Termux kopieren.")
                 return
-            # Bild fürs Symbol: Logo aus der Linux-Umgebung, falls vorhanden
+            # Bild fürs Symbol: Logo aus der Linux-Umgebung, falls vorhanden. Das rote
+            # Emblem zuerst, weil Samsung weißen Logos eine weiße Fläche unterlegt.
             h.ssh(f"chmod 700 ~/.shortcuts/tasks/{name}; "
                   "for r in $PREFIX/var/lib/proot-distro/containers/" + container + "/rootfs "
                   "$PREFIX/var/lib/proot-distro/installed-rootfs/" + container + "; do "
-                  "for b in usr/share/desktop-base/debian-logos/logo-256.png "
+                  "for b in usr/share/icons/desktop-base/256x256/emblems/emblem-debian.png "
+                  "usr/share/desktop-base/debian-logos/logo-256.png "
                   "usr/share/pixmaps/debian-logo.png; do "
                   f"[ -f $r/$b ] && cp $r/$b ~/.shortcuts/icons/{name}.png && exit 0; "
                   "done; done; true", timeout=15)
