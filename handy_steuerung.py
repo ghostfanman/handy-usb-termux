@@ -686,11 +686,14 @@ def einrichtungs_befehl(oeffentlich: str) -> str:
 DESKTOP_SKRIPT = r"""#!/data/data/com.termux/files/usr/bin/bash
 # Von der Handy-Steuerung angelegt: startet den Linux-Desktop (XFCE) in Termux:X11
 # Wie ein normaler Monitor: Querformat, 1920x1080, Finger steuert den Mauszeiger.
+# Unten eine schmale Tastenleiste, die erste Taste blendet die Handytastatur ein.
 # Klappt erst, wenn termux-x11 läuft, sonst wartet der Befehl. Daher mit Zeitgrenze.
 ansicht() {
   timeout 10 termux-x11-preference forceOrientation:landscape \
     displayResolutionMode:exact displayResolutionExact:1920x1080 displayStretch:false \
-    touchMode:Trackpad additionalKbdVisible:false >/dev/null 2>&1
+    touchMode:Trackpad additionalKbdVisible:true adjustHeightForEK:true \
+    "extra_keys_config:[['KEYBOARD','ESC','TAB','CTRL','ALT','LEFT','UP','DOWN','RIGHT']]" \
+    >/dev/null 2>&1
 }
 if pgrep -f "handy-sitzun[g]|xfce4-sessio[n]" >/dev/null; then
   ansicht
@@ -707,13 +710,14 @@ ansicht
 am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
 TZ_HANDY=$(getprop persist.sys.timezone)
 # Mit Anmeldemaske (handy-sitzung), sonst direkt XFCE. Danach Termux:X11 schließen.
+# Meldungen der Sitzung landen in ~/.desktop-sitzung.log (zur Fehlersuche).
 nohup bash -c 'proot-distro login CONTAINER --shared-tmp -- bash -c \
   "export DISPLAY=:0 PULSE_SERVER=tcp:127.0.0.1 XDG_RUNTIME_DIR=/tmp TZ='"$TZ_HANDY"'; \
    [ -f /etc/default/locale ] && . /etc/default/locale && export LANG; \
    if [ -x /usr/local/bin/handy-sitzung ]; then exec /usr/local/bin/handy-sitzung; \
    else exec dbus-launch --exit-with-session startxfce4; fi"
   am broadcast -a com.termux.x11.ACTION_STOP -p com.termux.x11 >/dev/null 2>&1
-  pkill -f "termux-x1[1] .*:0"' >/dev/null 2>&1 &
+  pkill -f "termux-x1[1] .*:0"' >~/.desktop-sitzung.log 2>&1 &
 echo "Desktop startet in der App Termux:X11."
 """
 

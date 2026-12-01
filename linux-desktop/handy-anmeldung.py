@@ -61,6 +61,18 @@ def passwort_stimmt(name: str, passwort: str) -> bool:
 
 HINTERGRUNDBILD = "/usr/share/images/desktop-base/default"
 
+# Optional: Passwort, das die Maske schon ins Feld einträgt (nur am Handy anlegen,
+# nie ins Projekt). Wer das Handy entsperren kann, kommt damit ohne Eingabe hinein.
+VORAUSGEFUELLT = "/etc/handy-anmeldung-passwort"
+
+
+def passwort_vorgabe() -> str:
+    try:
+        with open(VORAUSGEFUELLT, encoding="utf-8") as datei:
+            return datei.read().strip()
+    except OSError:
+        return ""
+
 
 def hintergrund_eintragen(heim: str) -> None:
     """Trägt das Debian-Hintergrundbild fest ein (leere Einträge ergeben Schwarz)."""
@@ -155,7 +167,7 @@ class Anmeldemaske(tk.Tk):
 
         unten = tk.Frame(self, bg=HINTERGRUND)
         unten.pack(side="bottom", fill="x", pady=self.e // 2, padx=self.e)
-        tk.Label(unten, text="Tastatur: Zurück-Taste des Handys", bg=HINTERGRUND,
+        tk.Label(unten, text="Tastatur: Tastatursymbol unten links", bg=HINTERGRUND,
                  fg=LEISE, font=("DejaVu Sans", -int(self.e * 0.8)),
                  wraplength=breite // 2).pack(side="left", anchor="s")
         self._knopf(unten, "Herunterfahren", self.herunterfahren, akzent=False).pack(
@@ -251,12 +263,40 @@ class Anmeldemaske(tk.Tk):
         self._beschriftung(self.karte, "Passwort").pack(anchor="w", pady=(self.e, 2))
         self.passwort = self._feld(self.karte, verdeckt=True)
         self.passwort.pack(fill="x", ipady=int(self.e * 0.3))
+        self.passwort.insert(0, passwort_vorgabe())
         self.meldung = self._beschriftung(self.karte, "", FEHLER)
         self.meldung.pack(anchor="w", pady=(int(self.e * 0.5), 0))
+        self._nummernfeld(self.karte, self.passwort).pack(fill="x", pady=(self.e // 4, 0))
         self._knopf(self.karte, "Anmelden", self.anmelden).pack(fill="x",
                                                                 pady=(self.e // 2, 0))
         self.bind("<Return>", lambda _e: self.anmelden())
         self.after(300, self.passwort.focus_force)
+
+    def _nummernfeld(self, eltern, feld: tk.Entry) -> tk.Frame:
+        """Ziffernblock zum Antippen, schreibt in das Passwortfeld."""
+        block = tk.Frame(eltern, bg=KARTE)
+
+        def tippen(zeichen: str) -> None:
+            if zeichen == "⌫":
+                laenge = len(feld.get())
+                if laenge:
+                    feld.delete(laenge - 1, "end")
+            elif zeichen == "C":
+                feld.delete(0, "end")
+            else:
+                feld.insert("end", zeichen)
+            feld.focus_set()
+            feld.icursor("end")
+
+        tasten = ("1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫")
+        for nummer, zeichen in enumerate(tasten):
+            knopf = self._knopf(block, zeichen, lambda z=zeichen: tippen(z), akzent=False)
+            knopf.configure(font=("DejaVu Sans", -int(self.e * 1.2)),
+                            pady=int(self.e * 0.25))
+            knopf.grid(row=nummer // 3, column=nummer % 3, sticky="nsew", padx=2, pady=2)
+        for spalte in range(3):
+            block.columnconfigure(spalte, weight=1, uniform="ziffer")
+        return block
 
     def anmelden(self) -> None:
         name, passwort = self.gewaehlt.get(), self.passwort.get()
