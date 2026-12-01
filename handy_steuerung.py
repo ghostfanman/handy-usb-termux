@@ -43,6 +43,7 @@ TIKTOK_URL = "https://www.tiktok.com/@emanuelefan"
 SSH_SCHLUESSEL = Path.home() / ".ssh" / "termux_ed25519"
 TERMUX_PAKET = "com.termux"
 TERMUX_API = "com.termux.api"
+WIDGET_PAKET = "com.termux.widget"
 # Laufzeit-Berechtigungen, die Termux:API für die Knöpfe braucht
 API_RECHTE = [
     "android.permission.CAMERA",
@@ -142,8 +143,12 @@ TIPPS = {
     "Termux öffnen": "Holt Termux auf dem Handy in den Vordergrund.",
     "Linux-Desktop starten": "Startet den grafischen Linux-Desktop (XFCE aus einer "
                              "proot-distro-Umgebung) in der App Termux:X11 auf dem Handy. "
-                             "Läuft er schon, holt der Knopf ihn nach vorn.",
+                             "Läuft er schon, holt der Knopf ihn nach vorn. Darstellung "
+                             "wie ein Monitor: Querformat, 1920x1080, Finger als Touchpad.",
     "Linux-Desktop beenden": "Beendet den Linux-Desktop und Termux:X11 auf dem Handy.",
+    "Desktop-Symbol aufs Handy": "Richtet ein Symbol ein, das den Linux-Desktop direkt am "
+                                 "Handy startet, ohne PC. Installiert dazu bei Bedarf "
+                                 "Termux:Widget von F-Droid. Fragt vorher nach.",
     "Grenze aufheben": "Hebt die Android-Grenze für Hintergrundprozesse auf (Entwickleroption "
                        "„Einschränkungen für untergeordnete Prozesse deaktivieren“).",
     "Codex starten": "Startet den KI-Agenten Codex sichtbar in einer neuen Termux-Sitzung "
@@ -670,6 +675,10 @@ def einrichtungs_befehl(oeffentlich: str) -> str:
 
 DESKTOP_SKRIPT = r"""#!/data/data/com.termux/files/usr/bin/bash
 # Von der Handy-Steuerung angelegt: startet den Linux-Desktop (XFCE) in Termux:X11
+# Wie ein normaler Monitor: Querformat, 1920x1080, Finger steuert den Mauszeiger
+termux-x11-preference forceOrientation:landscape displayResolutionMode:exact \
+  displayResolutionExact:1920x1080 displayStretch:false touchMode:Trackpad \
+  additionalKbdVisible:false >/dev/null 2>&1
 if pgrep -f "handy-sitzun[g]|xfce4-sessio[n]" >/dev/null; then
   am start --user 0 -n com.termux.x11/com.termux.x11.MainActivity >/dev/null 2>&1
   echo "Desktop läuft bereits."
@@ -1057,6 +1066,7 @@ class App(tk.Tk):
             ("Codex starten", self.codex_starten),
             ("Linux-Desktop starten", self.desktop_starten),
             ("Linux-Desktop beenden", self.desktop_beenden),
+            ("Desktop-Symbol aufs Handy", self.desktop_symbol),
             ("Wakelock an", lambda: self._ssh_aktion("termux-wake-lock",
                                                      "Termux bleibt wach.")),
         ], zeile=1, spalte=1)
@@ -2032,41 +2042,55 @@ class App(tk.Tk):
                         '"cd ~/projekte 2>/dev/null; codex"')
         return None
 
+    def _desktop_container(self) -> str | None:
+        """Prüft die Voraussetzungen für den Desktop und liefert den Namen der
+        proot-distro-Umgebung mit XFCE. Meldet Fehler selbst und liefert dann None."""
+        h = self.handy
+        if "package:" not in h.shell("pm path com.termux.x11")[1]:
+            self.melden("Fehler: Die App Termux:X11 fehlt. Sie zeigt den Desktop auf "
+                        "dem Handy an (github.com/termux/termux-x11, Releases).")
+            return None
+        rc, _ = h.ssh("command -v termux-x11 && command -v pulseaudio", timeout=15)
+        if rc != 0:
+            self.melden("Fehler: In Termux fehlen Pakete. Dort ausführen: "
+                        "pkg install x11-repo && pkg install termux-x11-nightly "
+                        "pulseaudio")
+            return None
+        _, gefunden = h.ssh(
+            "ls -d $PREFIX/var/lib/proot-distro/containers/*/rootfs/usr/bin/startxfce4 "
+            "$PREFIX/var/lib/proot-distro/installed-rootfs/*/usr/bin/startxfce4 "
+            "2>/dev/null", timeout=15)
+        m = re.search(r"/(?:containers|installed-rootfs)/([\w.-]+)/", gefunden)
+        if not m:
+            self.melden("Fehler: Kein proot-distro-Linux mit XFCE gefunden. Zum Beispiel "
+                        "in Debian installieren: apt install xfce4 xfce4-terminal "
+                        "dbus-x11")
+            return None
+        return m.group(1)
+
+    def _datei_nach_termux(self, inhalt: str, ziel: str) -> bool:
+        """Schreibt Text per scp in eine Datei in Termux (Pfad relativ zu ~)."""
+        lokal = Path(tempfile.gettempdir()) / "handy-steuerung-datei.tmp"
+        lokal.write_text(inhalt, encoding="utf-8")
+        rc, _ = ausfuehren(["scp", "-q", "-i", str(SSH_SCHLUESSEL), "-P", str(SSH_PORT),
+                            "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", str(lokal),
+                            f"localhost:{ziel}"], timeout=30)
+        lokal.unlink(missing_ok=True)
+        return rc == 0
+
     def desktop_starten(self) -> None:
         def ablauf():
             if not self._ssh_noetig():
                 return
             h = self.handy
-            if "package:" not in h.shell("pm path com.termux.x11")[1]:
-                self.melden("Fehler: Die App Termux:X11 fehlt. Sie zeigt den Desktop auf "
-                            "dem Handy an (github.com/termux/termux-x11, Releases).")
+            container = self._desktop_container()
+            if not container:
                 return
-            rc, _ = h.ssh("command -v termux-x11 && command -v pulseaudio", timeout=15)
-            if rc != 0:
-                self.melden("Fehler: In Termux fehlen Pakete. Dort ausführen: "
-                            "pkg install x11-repo && pkg install termux-x11-nightly "
-                            "pulseaudio")
-                return
-            _, gefunden = h.ssh(
-                "ls -d $PREFIX/var/lib/proot-distro/containers/*/rootfs/usr/bin/startxfce4 "
-                "$PREFIX/var/lib/proot-distro/installed-rootfs/*/usr/bin/startxfce4 "
-                "2>/dev/null", timeout=15)
-            m = re.search(r"/(?:containers|installed-rootfs)/([\w.-]+)/", gefunden)
-            if not m:
-                self.melden("Fehler: Kein proot-distro-Linux mit XFCE gefunden. Zum Beispiel "
-                            "in Debian installieren: apt install xfce4 xfce4-terminal "
-                            "dbus-x11")
-                return
-            skript = DESKTOP_SKRIPT.replace("CONTAINER", m.group(1))
-            lokal = Path(tempfile.gettempdir()) / "handy-desktop-start.sh"
-            lokal.write_text(skript, encoding="utf-8")
-            ausfuehren(["scp", "-q", "-i", str(SSH_SCHLUESSEL), "-P", str(SSH_PORT),
-                        "-o", "IdentitiesOnly=yes", "-o", "BatchMode=yes", str(lokal),
-                        "localhost:desktop-start.sh"], timeout=30)
-            lokal.unlink(missing_ok=True)
+            self._datei_nach_termux(DESKTOP_SKRIPT.replace("CONTAINER", container),
+                                    "desktop-start.sh")
             h.wecken()
             rc, out = h.ssh("bash ~/desktop-start.sh", timeout=60)
-            self.melden((out or "Desktop gestartet.") + f" (Linux: {m.group(1)})",
+            self.melden((out or "Desktop gestartet.") + f" (Linux: {container})",
                         "gut" if rc == 0 else "fehler")
             if self._prozessgrenze_aktiv():
                 self.melden("Hinweis: Die Android-Prozessgrenze ist aktiv. Bei größeren "
@@ -2080,6 +2104,66 @@ class App(tk.Tk):
                          "pkill -f 'xfce4-sessio[n]'; pkill -f 'termux-x1[1] :0'; "
                          "am broadcast -a com.termux.x11.ACTION_STOP -p com.termux.x11 "
                          ">/dev/null 2>&1; true", "Linux-Desktop beendet.")
+
+    def desktop_symbol(self) -> None:
+        if not self._ja("Ein Symbol auf dem Handy einrichten, das den Linux-Desktop direkt "
+                        "startet?\n\nDazu wird bei Bedarf die App Termux:Widget von F-Droid "
+                        "(f-droid.org) installiert. Termux bekommt außerdem das Recht, über "
+                        "anderen Apps einzublenden. Ohne dieses Recht kann das Symbol "
+                        "Termux:X11 nicht öffnen."):
+            return
+
+        def ablauf():
+            if not self._ssh_noetig():
+                return
+            h = self.handy
+            container = self._desktop_container()
+            if not container:
+                return
+            if "package:" not in h.shell(f"pm path {WIDGET_PAKET}")[1]:
+                try:
+                    ziel = Path(tempfile.gettempdir()) / f"{WIDGET_PAKET}.apk"
+                    self.melden("Lade Termux:Widget von F-Droid ...")
+                    herunterladen(fdroid_apk_url(WIDGET_PAKET), ziel, self.melden)
+                    self.melden("Installiere Termux:Widget auf dem Handy ...")
+                    _, out = h.adb_cmd("install", "-r", str(ziel), timeout=900)
+                    ziel.unlink(missing_ok=True)
+                except Exception as fehler:
+                    self.melden(f"Fehler beim Herunterladen: {fehler}")
+                    return
+                if "Success" not in out:
+                    if "UPDATE_INCOMPATIBLE" in out or "SIGNATURES" in out:
+                        self.melden("Fehler: Termux:Widget muss aus derselben Quelle stammen "
+                                    "wie Termux. Bitte die vorhandene Version am Handy "
+                                    "deinstallieren.")
+                    else:
+                        self.melden(f"Fehler bei der Installation: {out[-300:]}")
+                    return
+            name = f"{container.capitalize()}-Desktop"
+            h.ssh("mkdir -p ~/.shortcuts/tasks ~/.shortcuts/icons && "
+                  "chmod 700 ~/.shortcuts ~/.shortcuts/tasks ~/.shortcuts/icons", timeout=15)
+            if not self._datei_nach_termux(DESKTOP_SKRIPT.replace("CONTAINER", container),
+                                           f".shortcuts/tasks/{name}"):
+                self.melden("Fehler: Das Startskript ließ sich nicht nach Termux kopieren.")
+                return
+            # Bild fürs Symbol: Logo aus der Linux-Umgebung, falls vorhanden
+            h.ssh(f"chmod 700 ~/.shortcuts/tasks/{name}; "
+                  "for r in $PREFIX/var/lib/proot-distro/containers/" + container + "/rootfs "
+                  "$PREFIX/var/lib/proot-distro/installed-rootfs/" + container + "; do "
+                  "for b in usr/share/desktop-base/debian-logos/logo-256.png "
+                  "usr/share/pixmaps/debian-logo.png; do "
+                  f"[ -f $r/$b ] && cp $r/$b ~/.shortcuts/icons/{name}.png && exit 0; "
+                  "done; done; true", timeout=15)
+            h.shell("appops set com.termux SYSTEM_ALERT_WINDOW allow")
+            # Einmal öffnen, damit Termux:Widget seine Liste neu einliest
+            h.shell(f"am start -n {WIDGET_PAKET}/.activities.TermuxWidgetLauncherActivity")
+            time.sleep(2)
+            h.taste("KEYCODE_HOME")
+            self.melden(f"Symbol „{name}“ ist vorbereitet. Am Handy noch auf den Startbildschirm "
+                        "legen: lange auf eine freie Stelle drücken, „Widgets“, "
+                        "„Termux:Widget“, das Widget „Termux shortcut“ auf den Startbildschirm "
+                        f"ziehen und „{name}“ antippen.", "gut")
+        self._hg(ablauf)
 
     def _prozessgrenze_aktiv(self) -> bool:
         """True, wenn Android die Zahl der Termux-Hintergrundprozesse begrenzt."""
