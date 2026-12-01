@@ -1,0 +1,23 @@
+#!/bin/bash
+# Vergrößert XFCE für das kleine Handydisplay (Bild 1920x1080): Schrift, Leisten,
+# Symbole, Fensterrahmen und Mauszeiger etwa auf das 1,5-Fache.
+# Läuft je Benutzer nur einmal, damit eigene Änderungen danach erhalten bleiben.
+# Erneut ausführen: handy-groesse --neu
+
+MARKE="$HOME/.config/handy-groesse-gesetzt"
+[ "$1" != "--neu" ] && [ -f "$MARKE" ] && exit 0
+
+q() { xfconf-query -c "$1" -p "$2" -n -t "$3" -s "$4"; }
+q xsettings /Xft/DPI int 192
+q xsettings /Gtk/CursorThemeSize int 48
+[ -d /usr/share/themes/Default-xhdpi ] && q xfwm4 /general/theme string Default-xhdpi
+q xfce4-desktop /desktop-icons/icon-size uint 80
+# Leisten nur anpassen, wenn es sie schon gibt. Sonst entstünde eine leere Leiste.
+if xfconf-query -c xfce4-panel -p /panels/panel-1/size >/dev/null 2>&1; then
+    q xfce4-panel /panels/panel-1/size uint 52
+    q xfce4-panel /panels/panel-1/icon-size uint 32
+fi
+if xfconf-query -c xfce4-panel -p /panels/panel-2/size >/dev/null 2>&1; then
+    q xfce4-panel /panels/panel-2/size uint 64
+fi
+mkdir -p "$HOME/.config" && touch "$MARKE"
